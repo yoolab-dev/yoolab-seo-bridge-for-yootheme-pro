@@ -286,6 +286,13 @@ final class Plugin
 
         $post = get_queried_object();
 
+        // YOOtheme does not render a protected post's layout before the password is typed, so its
+        // values must not reach the head either. The post is passed on purpose: the default is the
+        // global post, which is another one on the posts page.
+        if ($post instanceof WP_Post && post_password_required($post)) {
+            return [null, []];
+        }
+
         if ($post instanceof WP_Post && ($json = PostHelper::matchContent($post->post_content)) !== null) {
             $layout = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 

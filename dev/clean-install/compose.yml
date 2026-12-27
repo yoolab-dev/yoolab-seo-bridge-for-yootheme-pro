@@ -31,7 +31,7 @@ services:
 
   wordpress:
     cpuset: "0-7"
-    image: wordpress:7.1.5-php8.4-apache@sha256:7aa67f566e296026d1c318fd052d8d32dca54382cf834a8083c147a5ecc53f23
+    image: wordpress:7.2.0-php8.4-apache@sha256:0e2cddfaa14243973d6954a01d82f73e6c493cb350b4458a1a9230694118b311
     depends_on: { wp-db: { condition: service_healthy } }
     ports: ["127.0.0.1:8180:80"]
     environment: *wp-env
