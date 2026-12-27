@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-27
+
+Security release for WordPress: update if a password-protected page holds an SEO or Schema element.
+Every element and its stored values stay. Joomla has no password-protected articles and its output
+does not change; the version only moves to stay in step.
+
+### Security
+
+- WordPress: a password-protected page or post with its own builder layout printed the SEO element's
+  title, description and image and the Schema element's structured data in the page source for
+  visitors who had not typed the password. They are now printed only after the password is accepted.
+  Entries fed by a YOOtheme template were not affected. After updating, purge the page cache; search
+  engines and social networks drop the old values when they next read the page.
+
 ## [0.6.0] — 2026-12-24
 
 New name; nothing changes in what the plugin outputs. Every element and its stored values stay.

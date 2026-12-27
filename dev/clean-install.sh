@@ -5,6 +5,7 @@
 #     extension:install + enable);
 #   - a builder page renders HTTP 200 and its JSON-LD holds a valid Event and Product
 #     (bin/check_schema.py), the head carries the bridge title;
+#   - a password-protected page or post prints no bridge value until the password is typed;
 #   - no PHP fatal/warning from the plugin in the web server log.
 # The stack (dev/clean-install/compose.yml, ports 8180/8190) is created fresh and removed on exit,
 # volumes included. It never touches the shared sandbox.
@@ -63,6 +64,35 @@ else
 	fail "wp_head title"
 fi
 "$root/bin/check_schema.py" clean-wp "$url" - - --event "SEO Bridge clean post" --product "Clean install mug" || rc=1
+
+# Password-protected entries: no bridge value reaches a visitor without the password, all of them
+# reach one who typed it.
+protected="$(wp eval-file /fx/setup-protected.php)"
+purl="$(sed -n 's/^page=//p' <<<"$protected")"
+ppost="$(sed -n 's/^post=//p' <<<"$protected")"
+work="$(mktemp -d)"
+for target in "page $purl" "post $ppost"; do
+	read -r kind address <<<"$target"
+	code="$(curl -s -o "$work/$kind.html" -w '%{http_code}' "$address")"
+	leaks="$(grep -oE 'HIDDEN [a-z]+|HIDDEN-image|Bridge: ' "$work/$kind.html" | sort -u | paste -sd, || true)"
+	if [[ "$code" == 200 && -z "$leaks" ]] && grep -q 'name="post_password"' "$work/$kind.html"; then
+		log wp_protected "kind=$kind password=no leaks=none"
+	else
+		fail "wp_protected kind=$kind password=no code=$code leaks='$leaks'"
+	fi
+done
+curl -s -o /dev/null -c "$work/jar" --data-urlencode 'post_password=open-sesame' "http://localhost:8180/wp-login.php?action=postpass"
+curl -s -b "$work/jar" -o "$work/unlocked.html" "$purl"
+missing=""
+for value in '<title>HIDDEN title' 'HIDDEN description' 'HIDDEN-image' 'HIDDEN product' 'HIDDEN body'; do
+	grep -qF -- "$value" "$work/unlocked.html" || missing+="$value;"
+done
+if [[ -z "$missing" ]]; then
+	log wp_protected "kind=page password=yes values=all"
+else
+	fail "wp_protected kind=page password=yes missing='$missing'"
+fi
+rm -rf "$work"
 
 # --- Joomla -----------------------------------------------------------------
 jexec() { "${compose[@]}" exec -T "$@"; }
