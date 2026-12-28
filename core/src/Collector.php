@@ -37,14 +37,17 @@ final class Collector
 
     /**
      * A "Schema" element's resolved props. Unlike head values, every element counts: a page may
-     * describe several entities. Turning props into nodes needs the page URL and the site's time
+     * describe several entities. Only an exact repeat is dropped: a section repeated for each item of a
+     * list renders the same element again. Turning props into nodes needs the page URL and the site's time
      * zone, so the CMS adapter does it (see Schema\EventSchema).
      *
      * @param array<string, mixed> $props
      */
     public static function collectSchema(array $props): void
     {
-        self::$schema[] = $props;
+        if (!in_array($props, self::$schema, true)) {
+            self::$schema[] = $props;
+        }
     }
 
     /** @return list<array<string, mixed>> */

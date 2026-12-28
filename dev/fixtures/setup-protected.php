@@ -5,7 +5,8 @@
 // print carries the word HIDDEN. "seo-bridge-protected-post" is a post the single-post template of
 // setup-clean-wp.php would feed. Without the password neither may put a bridge value in the head.
 // "seo-bridge-private" and "seo-bridge-draft" are unpublished copies of the page: their addresses
-// answer 404 and may not print those values either.
+// answer 404 and may not print those values either. "seo-bridge-disabled" is published, with the same
+// elements in a section that is switched off.
 $elements = [
     ['type' => 'seo_bridge', 'props' => [
         'seo_title' => 'HIDDEN title',
@@ -36,6 +37,10 @@ $entries = [
 foreach (['private', 'draft'] as $status) {
     $entries[$status] = ['post_name' => "seo-bridge-{$status}", 'post_status' => $status, 'post_password' => ''] + $entries['page'];
 }
+
+$layout['children'][0]['props'] = ['status' => 'disabled'];
+$entries['disabled'] = ['post_name' => 'seo-bridge-disabled', 'post_password' => '',
+    'post_content' => '<!-- ' . json_encode($layout, JSON_UNESCAPED_SLASHES) . ' -->'] + $entries['page'];
 
 foreach ($entries as $key => $entry) {
     $id = wp_insert_post(wp_slash($entry + ['post_status' => 'publish', 'post_password' => 'open-sesame']));

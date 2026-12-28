@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SeoBridge\WordPress;
 
 use SeoBridge\Core\Collector;
+use SeoBridge\Core\HeadLayout;
 use SeoBridge\Core\LayoutUsage;
 use SeoBridge\Core\PageSeoData;
 use SeoBridge\Core\Schema\HostSchema;
@@ -29,7 +30,8 @@ use function YOOtheme\app;
  *
  * Timing (YOOtheme 5.0.x): the theme matches the template in `template_include` (priority 20)
  * and stores it in config `app.template`; the layout itself renders later, inside <body>.
- * We resolve only the SEO element at `template_include` priority 999, i.e. before `wp_head`.
+ * We resolve only the SEO and Schema elements, inside the sections, rows and columns that hold them,
+ * at `template_include` priority 999, i.e. before `wp_head`.
  */
 final class Plugin
 {
@@ -79,16 +81,19 @@ final class Plugin
     {
         try {
             [$layout, $params] = self::currentLayout();
-            $nodes = $layout === null ? [] : LayoutUsage::findNodes($layout);
+            $head = $layout === null ? null : HeadLayout::from($layout);
 
-            foreach ($nodes as $node) {
-                // Rendering runs the prerender transforms, which resolve dynamic sources.
-                app(Builder::class)->render(json_encode($node, JSON_THROW_ON_ERROR), $params);
+            if ($head !== null) {
+                // Loading runs the prerender transforms, which resolve dynamic sources and conditions.
+                // Only the children are rendered: other plugins filter the output of a whole layout.
+                $params += ['context' => 'render'];
+                $loaded = app(Builder::class)->load(json_encode($head, JSON_THROW_ON_ERROR), $params);
+                app(Builder::class)->render($loaded->children ?? [], $params);
             }
 
             self::debug('resolve', [
                 'layout' => $layout === null ? 'none' : 'found',
-                'nodes' => (string) count($nodes),
+                'nodes' => (string) count($head === null ? [] : LayoutUsage::findNodes($head)),
                 'collected' => Collector::get() === null ? 'no' : 'yes',
                 'schema_elements' => (string) count(Collector::schema()),
                 'params' => implode(',', array_keys($params)),

@@ -60,4 +60,12 @@ final class CollectorTest extends TestCase
         Collector::reset();
         self::assertSame([], Collector::schema());
     }
+
+    public function testASectionRepeatedForEachItemDescribesTheSameEntityOnce(): void
+    {
+        Collector::collectSchema(['event_name' => 'A']);
+        Collector::collectSchema(['event_name' => 'A']);
+
+        self::assertSame([['event_name' => 'A']], Collector::schema());
+    }
 }

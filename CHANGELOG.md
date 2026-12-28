@@ -13,6 +13,18 @@ All notable changes to this project are documented here. The format follows
   image and the Schema element's structured data. They are no longer printed there. People who may
   read the page still get them in a preview. After updating, purge the page cache; if such a page held
   something confidential, treat it as seen.
+- WordPress: an SEO or Schema element inside a section, row or column that is disabled, or hidden by a
+  display condition, still put its values in the page source. The head now follows the page: what the
+  page hides is left out, for example a price inside a section shown to logged-in users only. After
+  updating, purge the page cache and check pages that relied on an element in a hidden section: move
+  the element to a visible one.
+
+### Fixed
+
+- WordPress: an SEO or Schema element bound to the parent section's content printed nothing. It now
+  works as on Joomla.
+- A Schema element in a section repeated for each item of a list is printed once when its values are
+  the same every time.
 
 ## [0.7.0] — 2026-12-27
 
