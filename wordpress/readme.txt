@@ -4,7 +4,7 @@ Tags: seo, schema, structured data, yootheme, open graph
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: MIT
 License URI: https://opensource.org/license/mit
 
@@ -73,6 +73,12 @@ Your SEO plugin goes back to its automatic values. The elements stay in your lay
 Versions up to 0.5.0 used the folder `seo-bridge-for-yootheme-pro`, so WordPress lists both copies. Activate the new one, then deactivate and delete the older one. While both are active the new one waits, so no tag is printed twice.
 
 == Changelog ==
+
+= 0.7.1 =
+* Security: the "not found" answer at the address of a private, draft, pending or scheduled page no longer holds the values of its SEO and Schema elements.
+* Security: an SEO or Schema element inside a disabled section, or one hidden by a display condition, no longer puts its values in the page source. Purge the page cache after updating, and move elements you still need to a visible section.
+* Fixed: an SEO or Schema element bound to the parent section's content printed nothing.
+* Fixed: a Schema element repeated with the same values is printed once.
 
 = 0.7.0 =
 * Added: a notice on the Plugins and Themes screens when YOOtheme Pro is not the active theme.
