@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SeoBridge\WordPress;
 
 use SeoBridge\Core\Collector;
+use SeoBridge\Core\HeadLayout;
 use SeoBridge\Core\LayoutUsage;
 use SeoBridge\Core\PageSeoData;
 use SeoBridge\Core\Schema\HostSchema;
@@ -29,7 +30,8 @@ use function YOOtheme\app;
  *
  * Timing (YOOtheme 5.0.x): the theme matches the template in `template_include` (priority 20)
  * and stores it in config `app.template`; the layout itself renders later, inside <body>.
- * We resolve only the SEO element at `template_include` priority 999, i.e. before `wp_head`.
+ * We resolve only the SEO and Schema elements, inside the sections, rows and columns that hold them,
+ * at `template_include` priority 999, i.e. before `wp_head`.
  */
 final class Plugin
 {
@@ -79,16 +81,19 @@ final class Plugin
     {
         try {
             [$layout, $params] = self::currentLayout();
-            $nodes = $layout === null ? [] : LayoutUsage::findNodes($layout);
+            $head = $layout === null ? null : HeadLayout::from($layout);
 
-            foreach ($nodes as $node) {
-                // Rendering runs the prerender transforms, which resolve dynamic sources.
-                app(Builder::class)->render(json_encode($node, JSON_THROW_ON_ERROR), $params);
+            if ($head !== null) {
+                // Loading runs the prerender transforms, which resolve dynamic sources and conditions.
+                // Only the children are rendered: other plugins filter the output of a whole layout.
+                $params += ['context' => 'render'];
+                $loaded = app(Builder::class)->load(json_encode($head, JSON_THROW_ON_ERROR), $params);
+                app(Builder::class)->render($loaded->children ?? [], $params);
             }
 
             self::debug('resolve', [
                 'layout' => $layout === null ? 'none' : 'found',
-                'nodes' => (string) count($nodes),
+                'nodes' => (string) count($head === null ? [] : LayoutUsage::findNodes($head)),
                 'collected' => Collector::get() === null ? 'no' : 'yes',
                 'schema_elements' => (string) count(Collector::schema()),
                 'params' => implode(',', array_keys($params)),
@@ -287,16 +292,16 @@ final class Plugin
             ]];
         }
 
-        $post = get_queried_object();
+        $post = self::post();
 
         // YOOtheme does not render a protected post's layout before the password is typed, so its
         // values must not reach the head either. The post is passed on purpose: the default is the
         // global post, which is another one on the posts page.
-        if ($post instanceof WP_Post && post_password_required($post)) {
+        if ($post !== null && post_password_required($post)) {
             return [null, []];
         }
 
-        if ($post instanceof WP_Post && ($json = PostHelper::matchContent($post->post_content)) !== null) {
+        if ($post !== null && ($json = PostHelper::matchContent($post->post_content)) !== null) {
             $layout = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 
             return [is_array($layout) ? $layout : null, ['prefix' => 'seo-bridge', 'post' => $post]];
@@ -391,16 +396,34 @@ final class Plugin
     }
 
     /**
-     * The queried post's ID; 0 on archives, search and 404 pages, whose queried object is a term,
-     * a user or nothing (get_queried_object_id() would return a term or user ID there).
+     * The post this page shows: a single post or page, or the page set as the posts page.
+     *
+     * The queried object alone does not tell: WordPress keeps it on the 404 of a private, draft,
+     * pending or scheduled page, whose values must not reach the head. An editor previewing such a
+     * page may read it and gets its values.
+     *
+     * @internal shared with the host adapters
+     */
+    public static function post(): ?WP_Post
+    {
+        $post = get_queried_object();
+
+        if (!$post instanceof WP_Post || !(is_singular() || is_home())) {
+            return null;
+        }
+
+        return is_post_publicly_viewable($post) || current_user_can('read_post', $post->ID) ? $post : null;
+    }
+
+    /**
+     * That post's ID; 0 on archives, search and 404 pages, whose queried object is a term, a user or
+     * nothing (get_queried_object_id() would return a term or user ID there).
      *
      * @internal shared with the host adapters
      */
     public static function postId(): int
     {
-        $object = get_queried_object();
-
-        return $object instanceof WP_Post ? (int) $object->ID : 0;
+        return (int) self::post()?->ID;
     }
 
     /**
@@ -411,11 +434,12 @@ final class Plugin
      */
     public static function hasOwnMeta(string ...$keys): bool
     {
+        $post = self::post();
         $object = get_queried_object();
 
         foreach ($keys as $key) {
             $value = match (true) {
-                $object instanceof WP_Post => get_post_meta($object->ID, $key, true),
+                $post !== null => get_post_meta($post->ID, $key, true),
                 $object instanceof WP_Term => get_term_meta($object->term_id, $key, true),
                 default => '',
             };

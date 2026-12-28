@@ -27,6 +27,12 @@ namespace YOOtheme {
     class Builder
     {
         /** @param array<mixed> $params */
+        public function load(string $data, array $params = []): ?object
+        {
+            return null;
+        }
+
+        /** @param array<mixed> $params */
         public function render(mixed $node, array $params = []): ?string
         {
             return null;
