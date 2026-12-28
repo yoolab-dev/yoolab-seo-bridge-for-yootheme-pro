@@ -6,7 +6,9 @@
 #   - a builder page renders HTTP 200 and its JSON-LD holds a valid Event and Product
 #     (bin/check_schema.py), the head carries the bridge title;
 #   - a password-protected page or post prints no bridge value until the password is typed;
-#   - the 404 page of a private or draft page prints no bridge value, nor does a disabled section;
+#   - the 404 page of a private, draft, pending or scheduled page prints no bridge value, nor does a
+#     disabled section or one hidden by a display condition; an administrator still gets the values of
+#     the private page, and a met condition prints them;
 #   - no PHP fatal/warning from the plugin in the web server log.
 # The stack (dev/clean-install/compose.yml, ports 8180/8190) is created fresh and removed on exit,
 # volumes included. It never touches the shared sandbox.
@@ -82,7 +84,7 @@ for target in "page $purl" "post $ppost"; do
 		fail "wp_protected kind=$kind password=no code=$code leaks='$leaks'"
 	fi
 done
-for target in "private 404" "draft 404" "disabled 200"; do
+for target in "private 404" "draft 404" "pending 404" "scheduled 404" "disabled 200" "section 200" "row 200" "column 200"; do
 	read -r kind expected <<<"$target"
 	address="$(sed -n "s/^$kind=//p" <<<"$protected")"
 	code="$(curl -s -o "$work/$kind.html" -w '%{http_code}' "$address")"
@@ -94,16 +96,25 @@ for target in "private 404" "draft 404" "disabled 200"; do
 	fi
 done
 curl -s -o /dev/null -c "$work/jar" --data-urlencode 'post_password=open-sesame' "http://localhost:8180/wp-login.php?action=postpass"
-curl -s -b "$work/jar" -o "$work/unlocked.html" "$purl"
-missing=""
-for value in '<title>HIDDEN title' 'HIDDEN description' 'HIDDEN-image' 'HIDDEN product' 'HIDDEN body'; do
-	grep -qF -- "$value" "$work/unlocked.html" || missing+="$value;"
+# Whoever may see the page gets every value: password typed, condition met, administrator on the private page.
+curl -s -o /dev/null -c "$work/admin" -b 'wordpress_test_cookie=WP%20Cookie%20check' --data-urlencode log=admin \
+	--data-urlencode pwd=clean-local-123 -d testcookie=1 "http://localhost:8180/wp-login.php"
+for target in "password jar $purl" "condition - $(sed -n 's/^shown=//p' <<<"$protected")" \
+	"administrator admin $(sed -n 's/^private=//p' <<<"$protected")"; do
+	read -r kind jar address <<<"$target"
+	cookies=()
+	[[ "$jar" == - ]] || cookies=(-b "$work/$jar")
+	curl -s "${cookies[@]}" -o "$work/open.html" "$address"
+	missing=""
+	for value in '<title>HIDDEN title' 'HIDDEN description' 'HIDDEN-image' 'HIDDEN product' 'HIDDEN body'; do
+		grep -qF -- "$value" "$work/open.html" || missing+="$value;"
+	done
+	if [[ -z "$missing" ]]; then
+		log wp_visible "kind=$kind values=all"
+	else
+		fail "wp_visible kind=$kind missing='$missing'"
+	fi
 done
-if [[ -z "$missing" ]]; then
-	log wp_protected "kind=page password=yes values=all"
-else
-	fail "wp_protected kind=page password=yes missing='$missing'"
-fi
 rm -rf "$work"
 
 # --- Joomla -----------------------------------------------------------------
