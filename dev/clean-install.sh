@@ -6,6 +6,7 @@
 #   - a builder page renders HTTP 200 and its JSON-LD holds a valid Event and Product
 #     (bin/check_schema.py), the head carries the bridge title;
 #   - a password-protected page or post prints no bridge value until the password is typed;
+#   - the 404 page of a private or draft page prints no bridge value;
 #   - no PHP fatal/warning from the plugin in the web server log.
 # The stack (dev/clean-install/compose.yml, ports 8180/8190) is created fresh and removed on exit,
 # volumes included. It never touches the shared sandbox.
@@ -79,6 +80,16 @@ for target in "page $purl" "post $ppost"; do
 		log wp_protected "kind=$kind password=no leaks=none"
 	else
 		fail "wp_protected kind=$kind password=no code=$code leaks='$leaks'"
+	fi
+done
+for kind in private draft; do
+	address="$(sed -n "s/^$kind=//p" <<<"$protected")"
+	code="$(curl -s -o "$work/$kind.html" -w '%{http_code}' "$address")"
+	leaks="$(grep -oE 'HIDDEN [a-z]+|HIDDEN-image' "$work/$kind.html" | sort -u | paste -sd, || true)"
+	if [[ "$code" == 404 && -z "$leaks" ]]; then
+		log wp_unpublished "kind=$kind code=404 leaks=none"
+	else
+		fail "wp_unpublished kind=$kind code=$code leaks='$leaks'"
 	fi
 done
 curl -s -o /dev/null -c "$work/jar" --data-urlencode 'post_password=open-sesame' "http://localhost:8180/wp-login.php?action=postpass"

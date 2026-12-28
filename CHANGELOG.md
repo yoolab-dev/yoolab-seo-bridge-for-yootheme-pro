@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- WordPress: the address of a private, draft, pending or scheduled page with its own builder layout
+  answers "not found", but that answer's page source held the SEO element's title, description and
+  image and the Schema element's structured data. They are no longer printed there. People who may
+  read the page still get them in a preview. After updating, purge the page cache; if such a page held
+  something confidential, treat it as seen.
+
 ## [0.7.0] — 2026-12-27
 
 Packages ready for the WordPress.org and Joomla extension directories. Nothing changes in what the

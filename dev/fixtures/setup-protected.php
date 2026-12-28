@@ -4,6 +4,8 @@
 // entries. "seo-bridge-protected" is a page with its OWN builder layout; every value the bridge could
 // print carries the word HIDDEN. "seo-bridge-protected-post" is a post the single-post template of
 // setup-clean-wp.php would feed. Without the password neither may put a bridge value in the head.
+// "seo-bridge-private" and "seo-bridge-draft" are unpublished copies of the page: their addresses
+// answer 404 and may not print those values either.
 $elements = [
     ['type' => 'seo_bridge', 'props' => [
         'seo_title' => 'HIDDEN title',
@@ -31,7 +33,12 @@ $entries = [
         'post_excerpt' => 'HIDDEN excerpt', 'post_content' => '<p>HIDDEN body</p>'],
 ];
 
+foreach (['private', 'draft'] as $status) {
+    $entries[$status] = ['post_name' => "seo-bridge-{$status}", 'post_status' => $status, 'post_password' => ''] + $entries['page'];
+}
+
 foreach ($entries as $key => $entry) {
     $id = wp_insert_post(wp_slash($entry + ['post_status' => 'publish', 'post_password' => 'open-sesame']));
-    echo "{$key}=" . get_permalink($id) . "\n";
+    // A draft has no pretty permalink yet; visitors would guess the address from its slug.
+    echo "{$key}=" . home_url('/' . $entry['post_name'] . '/') . "\n";
 }
