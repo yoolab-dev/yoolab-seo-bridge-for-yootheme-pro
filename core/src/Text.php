@@ -35,6 +35,8 @@ final class Text
     /** strip_tags only when there is a tag: a bare "<" ("Promo <10%") would cut the rest. */
     private static function stripTags(string $text): string
     {
+        // Shared with Joomla, so no WordPress function here; the text is escaped where it is printed.
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
         return preg_match('#<[a-z/!?]#i', $text) ? strip_tags($text) : $text;
     }
 }

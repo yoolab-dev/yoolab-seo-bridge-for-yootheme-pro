@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+defined('_JEXEC') || defined('ABSPATH') || exit;
+
 /**
  * YOOtheme module: registers the invisible "SEO" and "Schema" builder elements, and lets the theme's own
  * breadcrumb schema step aside when the host already describes the breadcrumbs (or the page's

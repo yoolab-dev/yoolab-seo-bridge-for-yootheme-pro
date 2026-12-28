@@ -7,6 +7,7 @@ namespace SeoBridge\WordPress\Hosts;
 use SeoBridge\Core\PageSeoData;
 use SeoBridge\Core\Schema\PrimaryImage;
 use SeoBridge\Core\Schema\TypedNodes;
+use SeoBridge\WordPress\Log;
 use SeoBridge\WordPress\Plugin;
 
 /**
@@ -128,7 +129,7 @@ final class Aioseo
             $metaData = is_object($meta) ? $meta->metaData ?? null : null;
             $model = $post !== null && is_object($metaData) && method_exists($metaData, 'getMetaData') ? $metaData->getMetaData($post) : null;
         } catch (\Throwable $e) {
-            error_log('event=seo_bridge.aioseo_meta_failed level=WARN post=' . $postId . ' error=' . json_encode($e->getMessage()));
+            Log::write('event=seo_bridge.aioseo_meta_failed level=WARN post=' . $postId . ' error=' . json_encode($e->getMessage()));
         }
 
         if (!is_object($model)) {

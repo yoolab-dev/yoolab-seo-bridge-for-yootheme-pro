@@ -11,7 +11,7 @@ MIT License like the rest of this repository, are never loaded at runtime and ar
 the plugin packages.
 
 The plugins call the public APIs and hooks of YOOtheme Pro, WordPress, Joomla and the supported
-SEO plugins (Yoast SEO, Rank Math, All in One SEO, SEOPress); none of their code is copied.
+SEO plugins (Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework); none of their code is copied.
 
 This package does not include YOOtheme Pro. YOOtheme Pro is commercial software and must be
 installed separately; no YOOtheme Pro file may be committed to this repository. YOOtheme is a

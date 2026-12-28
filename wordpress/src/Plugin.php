@@ -37,7 +37,10 @@ final class Plugin
     {
         add_action('after_setup_theme', static function () use ($dir): void {
             if (!function_exists('YOOtheme\app')) {
-                return; // YOOtheme Pro is not the active theme.
+                // YOOtheme Pro is not the active theme: stay inert, and say why in the admin.
+                add_action('admin_notices', [MissingTheme::class, 'notice']);
+
+                return;
             }
 
             $version = app(Config::class)->get('theme.version');
@@ -92,7 +95,7 @@ final class Plugin
             ]);
         } catch (Throwable $e) {
             // Path only: a query string can carry tokens or personal data.
-            error_log(sprintf('event=seo_bridge.resolve_failed path=%s error=%s', self::requestPath(), $e->getMessage()));
+            Log::write(sprintf('event=seo_bridge.resolve_failed path=%s error=%s', self::requestPath(), $e->getMessage()));
         }
 
         $host = self::host();
@@ -127,7 +130,7 @@ final class Plugin
 
         // A Schema element that failed is skipped; someone must look at its values.
         foreach ($errors as $error) {
-            error_log('event=seo_bridge.schema_error level=ERROR path=' . self::requestPath() . ' error=' . json_encode($error));
+            Log::write('event=seo_bridge.schema_error level=ERROR path=' . self::requestPath() . ' error=' . json_encode($error));
         }
 
         if ($typed !== []) {
@@ -188,9 +191,9 @@ final class Plugin
                 );
 
                 if ($json === false) {
-                    error_log('event=seo_bridge.schema_error level=ERROR error=' . json_encode(json_last_error_msg()));
+                    Log::write('event=seo_bridge.schema_error level=ERROR error=' . json_encode(json_last_error_msg()));
                 } else {
-                    echo '<script type="application/ld+json" class="seo-bridge-schema">' . $json . "</script>\n";
+                    wp_print_inline_script_tag($json, ['type' => 'application/ld+json', 'class' => 'seo-bridge-schema']);
                 }
             }, 5),
         };
@@ -215,9 +218,9 @@ final class Plugin
 
     private static function requestPath(): string
     {
-        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        $uri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI']) ? sanitize_url(wp_unslash($_SERVER['REQUEST_URI'])) : '';
 
-        return is_string($uri) ? (string) strtok($uri, '?') : '';
+        return (string) strtok($uri, '?');
     }
 
     /**
@@ -231,7 +234,7 @@ final class Plugin
             return;
         }
 
-        error_log(ThemeVersion::logLine($version));
+        Log::write(ThemeVersion::logLine($version));
 
         add_action('admin_notices', static function () use ($version): void {
             if (!current_user_can('update_themes')) {
@@ -262,7 +265,7 @@ final class Plugin
         }
 
         $pairs = array_map(static fn($k, $v) => "{$k}={$v}", array_keys($fields), $fields);
-        error_log("event=seo_bridge.{$event} " . implode(' ', $pairs));
+        Log::write("event=seo_bridge.{$event} " . implode(' ', $pairs));
     }
 
     /**
@@ -597,7 +600,7 @@ final class Plugin
 
             foreach ($tags as [$attr, $key, $value]) {
                 if ($value !== '') {
-                    printf("<meta %s=\"%s\" content=\"%s\">\n", $attr, esc_attr($key), esc_attr($value));
+                    printf("<meta %s=\"%s\" content=\"%s\">\n", esc_attr($attr), esc_attr($key), esc_attr($value));
                 }
             }
         }, 1);

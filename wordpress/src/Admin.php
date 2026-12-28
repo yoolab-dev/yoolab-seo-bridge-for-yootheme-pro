@@ -194,7 +194,7 @@ final class Admin
 
             return is_array($template) && is_array($template['layout'] ?? null) && $template['layout'] !== [] ? $template : null;
         } catch (Throwable $e) {
-            error_log(sprintf('event=seo_bridge.admin_match_failed level=WARN post=%d error=%s', $post->ID, json_encode($e->getMessage())));
+            Log::write(sprintf('event=seo_bridge.admin_match_failed level=WARN post=%d error=%s', $post->ID, json_encode($e->getMessage())));
 
             return null;
         }
@@ -223,6 +223,8 @@ final class Admin
             return [];
         }
 
+        // An admin screen opened by hand; no core API searches layouts stored in post_content.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $ids = $wpdb->get_col($wpdb->prepare(
             "SELECT ID FROM %i WHERE post_type <> 'revision' AND post_status IN ('publish', 'future', 'draft', 'pending', 'private') AND post_content LIKE %s ORDER BY post_modified DESC LIMIT 50",
             $wpdb->posts,
@@ -269,8 +271,8 @@ final class Admin
     private static function precedence(string $host): string
     {
         return match ($host) {
-            /* translators: %s: SEO plugin name */
-            'yoast', 'rankmath', 'aioseo', 'seopress', 'tsf' => sprintf(__('%s renders the head. A value you set for a single post in %s (SEO title, meta description, social image) takes priority; the SEO element fills in everything left empty.', 'yoolab-seo-bridge-for-yootheme-pro'), self::hostName($host), self::hostName($host)),
+            /* translators: %1$s: SEO plugin name, used twice */
+            'yoast', 'rankmath', 'aioseo', 'seopress', 'tsf' => sprintf(__('%1$s renders the head. A value you set for a single post in %1$s (SEO title, meta description, social image) takes priority; the SEO element fills in everything left empty.', 'yoolab-seo-bridge-for-yootheme-pro'), self::hostName($host)),
             'other' => __('The active SEO plugin is not supported yet: it keeps its own values. Schema elements still add their structured data.', 'yoolab-seo-bridge-for-yootheme-pro'),
             default => __('No SEO plugin is active: SEO Bridge prints the description and social tags itself and replaces the post title in the page title.', 'yoolab-seo-bridge-for-yootheme-pro'),
         };
@@ -293,8 +295,11 @@ final class Admin
         };
 
         return match (true) {
+            /* translators: %s: post type name, e.g. "Post" */
             str_starts_with($type, 'single-') => sprintf(__('Single %s', 'yoolab-seo-bridge-for-yootheme-pro'), $label('post_type', substr($type, 7))),
+            /* translators: %s: post type name, e.g. "Event" */
             str_starts_with($type, 'archive-') => sprintf(__('%s archive', 'yoolab-seo-bridge-for-yootheme-pro'), $label('post_type', substr($type, 8))),
+            /* translators: %s: taxonomy name, e.g. "Category" */
             str_starts_with($type, 'taxonomy-') => sprintf(__('%s archive', 'yoolab-seo-bridge-for-yootheme-pro'), $label('taxonomy', substr($type, 9))),
             $type === 'author-archive' => __('Author archive', 'yoolab-seo-bridge-for-yootheme-pro'),
             $type === 'date-archive' => __('Date archive', 'yoolab-seo-bridge-for-yootheme-pro'),
@@ -328,7 +333,7 @@ final class Admin
 
     /**
      * @param list<string> $head plain text
-     * @param list<list<string>> $rows already-escaped HTML cells
+     * @param list<list<string>> $rows HTML cells
      */
     private static function table(array $head, array $rows): void
     {
@@ -338,7 +343,11 @@ final class Admin
         }
         echo '</tr></thead><tbody>';
         foreach ($rows as $row) {
-            echo '<tr><td>' . implode('</td><td>', $row) . '</td></tr>';
+            echo '<tr>';
+            foreach ($row as $cell) {
+                echo '<td>' . wp_kses_post($cell) . '</td>';
+            }
+            echo '</tr>';
         }
         echo '</tbody></table>';
     }
