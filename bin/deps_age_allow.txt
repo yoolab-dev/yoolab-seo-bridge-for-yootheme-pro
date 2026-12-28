@@ -1,0 +1,2 @@
+# Security fixes that may skip the 7-day wait of bin/check_deps_age.py. One per line:
+# vendor/package version reason

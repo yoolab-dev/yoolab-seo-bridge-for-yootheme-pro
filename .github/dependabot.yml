@@ -13,3 +13,15 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+  # Images of the local test labs (pinned by digest), all in one PR.
+  - package-ecosystem: docker-compose
+    directories:
+      - /dev/clean-install
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      lab-images:
+        patterns:
+          - '*'

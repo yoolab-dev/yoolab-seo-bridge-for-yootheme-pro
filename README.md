@@ -80,7 +80,7 @@ first; the bridge turns itself back on.
 | `bin/build.sh` | assembles the plugins and the reproducible release zips, the Joomla update feed + `SHA256SUMS` into `dist/`; attach all of them to a release |
 | `bin/check_head.py` | end-to-end head assertions against a running site |
 | `bin/check_schema.py` | end-to-end JSON-LD assertions (no duplicates, absolute image URLs, expected primary image) |
-| `bin/check_deps_age.py` | refuses a `composer.lock` with any package younger than 7 days |
+| `bin/check_deps_age.py` | refuses a `composer.lock` with any package younger than 7 days, except security fixes named in `bin/deps_age_allow.txt` |
 | `dev/fixtures/` | sandbox fixtures (templates, own-layout page/article, image proof) |
 | `dev/run-wp-matrix.sh`, `dev/run-joomla-matrix.sh` | end-to-end checks of every host on the sandbox |
 | `dev/clean-install.sh`, `dev/clean-install/` | installs the release zips on a disposable WordPress + Joomla (ports 8180/8190) and smoke-tests them |
@@ -99,7 +99,8 @@ dev/run-joomla-matrix.sh     # Joomla, core schema.org on and off
 ## Development
 
 Dev tools come from Composer (`composer install`; they are not shipped in `dist/`). Versions
-are pinned and `bin/check_deps_age.py` refuses any package younger than 7 days.
+are pinned and `bin/check_deps_age.py` refuses any package younger than 7 days. A security fix does not have to wait:
+name its exact version and the reason in `bin/deps_age_allow.txt`.
 
 ```bash
 composer test       # PHPUnit
