@@ -13,7 +13,7 @@ repos:
         name: composer.lock packages are at least 7 days old
         entry: bin/check_deps_age.py composer.lock --min-days 7
         language: system
-        files: ^composer\.lock$
+        files: ^(composer\.lock|bin/deps_age_allow\.txt)$
         pass_filenames: false
       - id: pint
         name: pint (code style)
