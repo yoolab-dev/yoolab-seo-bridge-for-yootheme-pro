@@ -4,7 +4,7 @@ Open-source bridge (MIT) between YOOtheme Pro and the SEO plugin your site alrea
 uses. It feeds that plugin with values it cannot see in a YOOtheme site: dynamic-template fields
 as title, description and social image. It does **not** replace your SEO plugin.
 
-**Status:** 0.6.1 — [released](https://github.com/yoolab-dev/yoolab-seo-bridge-for-yootheme-pro/releases/tag/v0.6.1). It has been tested on WordPress
+**Status:** 0.7.0 — [released](https://github.com/yoolab-dev/yoolab-seo-bridge-for-yootheme-pro/releases/tag/v0.7.0). It has been tested on WordPress
 (Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4 and 6.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
 The log of every step is in [docs/spike-phase0.md](docs/spike-phase0.md); the changes are in
 [CHANGELOG.md](CHANGELOG.md).
@@ -18,7 +18,8 @@ structured data.
 - **WordPress:** Plugins → Add New → Upload Plugin → `yoolab-seo-bridge-for-yootheme-pro-wordpress-<version>.zip`, then
   activate it.
 - **Joomla:** System → Install → Extensions → upload `yoolab-seo-bridge-for-yootheme-pro-joomla-<version>.zip`, then enable
-  **System - Yoolab SEO Bridge for YOOtheme Pro** in the plugin manager.
+  **System - Yoolab SEO Bridge for YOOtheme Pro** in the plugin manager. From 0.7.0 on, Joomla finds new
+  versions by itself (System → Update → Extensions); older versions need this one installed by hand.
 
 **Upgrading from 0.5.0 or older.** The plugin was called *SEO Bridge for YOOtheme Pro* until then.
 On Joomla, install the new zip over it as usual. On WordPress the folder name changed, so the new
@@ -76,7 +77,7 @@ first; the bridge turns itself back on.
 | `yootheme/` | YOOtheme module: the invisible "SEO" and "Schema" builder elements |
 | `wordpress/` | WordPress plugin adapter (Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, standalone) |
 | `joomla/plg_system_seobridge/` | Joomla system plugin adapter (standalone head + core schema.org graph) |
-| `bin/build.sh` | assembles the plugins and the reproducible release zips + `SHA256SUMS` into `dist/` |
+| `bin/build.sh` | assembles the plugins and the reproducible release zips, the Joomla update feed + `SHA256SUMS` into `dist/`; attach all of them to a release |
 | `bin/check_head.py` | end-to-end head assertions against a running site |
 | `bin/check_schema.py` | end-to-end JSON-LD assertions (no duplicates, absolute image URLs, expected primary image) |
 | `bin/check_deps_age.py` | refuses a `composer.lock` with any package younger than 7 days |
@@ -89,7 +90,7 @@ first; the bridge turns itself back on.
 ## Build and check
 
 ```bash
-bin/build.sh                 # dist/yoolab-seo-bridge-for-yootheme-pro-{wordpress,joomla}-<version>.zip + SHA256SUMS
+bin/build.sh                 # dist/yoolab-seo-bridge-for-yootheme-pro-{wordpress,joomla}-<version>.zip, seobridge-joomla-update.xml, SHA256SUMS
 dev/clean-install.sh         # install the zips on a fresh, disposable WP + Joomla and smoke-test
 dev/run-wp-matrix.sh         # every WordPress host on the shared sandbox
 dev/run-joomla-matrix.sh     # Joomla, core schema.org on and off
@@ -108,7 +109,9 @@ pre-commit install  # gitleaks, dependency age, PHPUnit and PHPStan before every
 
 ## License
 
-MIT (see [LICENSE](LICENSE)). Security reports: [SECURITY.md](SECURITY.md).
+MIT (see [LICENSE](LICENSE)). The Joomla package is distributed under GPL-2.0-or-later
+([joomla/LICENSE.txt](joomla/LICENSE.txt)), because the Joomla Extensions Directory lists GPL extensions only.
+Security reports: [SECURITY.md](SECURITY.md).
 
 ---
 

@@ -4,7 +4,7 @@
     <author>Lucas C.S.</author>
     <authorEmail>lucascs@protonmail.com</authorEmail>
     <authorUrl>https://github.com/lucascouts</authorUrl>
-    <version>0.6.1</version>
+    <version>0.7.0</version>
     <license>MIT</license>
     <description>PLG_SYSTEM_SEOBRIDGE_XML_DESCRIPTION</description>
     <scriptfile>script.php</scriptfile>
@@ -17,5 +17,9 @@
         <folder>language</folder>
         <filename>script.php</filename>
         <filename>LICENSE</filename>
+        <filename>NOTICE</filename>
     </files>
+    <updateservers>
+        <server type="extension" name="Yoolab SEO Bridge for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-seo-bridge-for-yootheme-pro/releases/latest/download/seobridge-joomla-update.xml</server>
+    </updateservers>
 </extension>

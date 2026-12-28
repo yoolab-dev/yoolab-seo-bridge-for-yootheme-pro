@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+defined('_JEXEC') || defined('ABSPATH') || exit;
+
 /**
  * Invisible element: its fields accept dynamic content, so a template can map
  * CMS fields (title, teaser, featured image, custom fields) to the page head.

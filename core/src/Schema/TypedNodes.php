@@ -95,7 +95,7 @@ final class TypedNodes
             }
         }
 
-        $isList = array_is_list($graph);
+        $isList = array_values($graph) === $graph;
         $hostBusinesses = [];
 
         foreach ($graph as $node) {

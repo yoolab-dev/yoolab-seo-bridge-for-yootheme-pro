@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-27
+
+Packages ready for the WordPress.org and Joomla extension directories. Nothing changes in what the
+plugin outputs. Every element and its stored values stay.
+
+### Added
+
+- Joomla: update server. Joomla now reports new versions under System → Update → Extensions. Versions
+  up to 0.6.1 do not have it, so install this one by hand.
+- WordPress: `readme.txt`, and a notice on the Plugins and Themes screens when YOOtheme Pro is not the
+  active theme (the plugin was silent before).
+- Releases carry `seobridge-joomla-update.xml`, the file Joomla sites read.
+
+### Changed
+
+- The Joomla package is distributed under GPL-2.0-or-later, as the Joomla Extensions Directory
+  requires. The source code and the WordPress package stay MIT.
+- Every PHP file that runs code refuses direct access.
+- WordPress: the code follows the directory's coding checks (Plugin Check).
+
 ## [0.6.1] — 2026-12-27
 
 Security release for WordPress: update if a password-protected page holds an SEO or Schema element.

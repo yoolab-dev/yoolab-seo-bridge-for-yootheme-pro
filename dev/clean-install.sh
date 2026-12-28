@@ -115,6 +115,13 @@ if [[ "$row" == "1"$'\t'"$version" ]]; then
 else
 	fail "joomla_plugin row='$row'"
 fi
+# Joomla registers the manifest's update server on install: without it, sites never hear of a new version.
+feed="$(jsql "SELECT location FROM ${prefix}update_sites WHERE location LIKE '%/seobridge-joomla-update.xml';")"
+if [[ -n "$feed" ]] && grep -q "<version>$version</version>" "$root/dist/seobridge-joomla-update.xml"; then
+	log joomla_update_server "registered=yes feed_version=$version"
+else
+	fail "joomla_update_server location='$feed'"
+fi
 
 jexec joomla cp /fx/setup-joomla.php /tmp/setup-joomla.php
 article="$(jexec -u www-data joomla php /tmp/setup-joomla.php | sed -n 's/.*article=\([0-9]*\).*/\1/p')"
