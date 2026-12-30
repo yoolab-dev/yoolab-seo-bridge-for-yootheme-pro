@@ -35,49 +35,49 @@ use function YOOtheme\app;
  */
 final class Plugin
 {
-    public static function boot(string $dir): void
+    /** On after_setup_theme, once YOOtheme Pro has set its version; $dir: the plugin folder. */
+    public static function start(string $dir): void
     {
-        add_action('after_setup_theme', static function () use ($dir): void {
-            if (!function_exists('YOOtheme\app')) {
-                // YOOtheme Pro is not the active theme: stay inert, and say why in the admin.
-                add_action('admin_notices', [MissingTheme::class, 'notice']);
+        if (!function_exists('YOOtheme\app')) {
+            // YOOtheme Pro is not the active theme: stay inert, and say why in the admin.
+            Hooks::action('admin_notices', [MissingTheme::class, 'notice']);
 
-                return;
+            return;
+        }
+
+        $version = app(Config::class)->get('theme.version');
+
+        if (!ThemeVersion::supported($version)) {
+            self::refuse($version);
+
+            return;
+        }
+
+        app()->load($dir . '/yootheme/bootstrap.php');
+        Hooks::filter('template_include', [self::class, 'resolve'], 999);
+
+        if (is_admin()) {
+            Admin::boot($dir . '/yoolab-seo-bridge-for-yootheme-pro.php');
+        }
+
+        // Record what the SEO plugin's final graph covers (printed in wp_head, before the
+        // body renders the theme's breadcrumbs), so the theme's duplicates can step aside.
+        $record = static function (mixed $graph): mixed {
+            if (is_array($graph)) {
+                HostSchema::record($graph);
             }
 
-            $version = app(Config::class)->get('theme.version');
-
-            if (!ThemeVersion::supported($version)) {
-                self::refuse($version);
-
-                return;
-            }
-
-            app()->load($dir . '/yootheme/bootstrap.php');
-            add_filter('template_include', [self::class, 'resolve'], 999);
-
-            if (is_admin()) {
-                Admin::boot($dir . '/yoolab-seo-bridge-for-yootheme-pro.php');
-            }
-
-            // Record what the SEO plugin's final graph covers (printed in wp_head, before the
-            // body renders the theme's breadcrumbs), so the theme's duplicates can step aside.
-            $record = static function ($graph) {
-                if (is_array($graph)) {
-                    HostSchema::record($graph);
-                }
-
-                return $graph;
-            };
-            add_filter('wpseo_schema_graph', $record, PHP_INT_MAX);
-            add_filter('rank_math/json_ld', $record, 999);
-            add_filter('aioseo_schema_output', $record, PHP_INT_MAX);
-            // The SEO Framework nests its BreadcrumbList inside WebPage; record() reads nested nodes.
-            add_filter('the_seo_framework_schema_graph_data', $record, PHP_INT_MAX);
-        }, 20);
+            return $graph;
+        };
+        Hooks::filter('wpseo_schema_graph', $record, PHP_INT_MAX);
+        Hooks::filter('rank_math/json_ld', $record, 999);
+        Hooks::filter('aioseo_schema_output', $record, PHP_INT_MAX);
+        // The SEO Framework nests its BreadcrumbList inside WebPage; record() reads nested nodes.
+        Hooks::filter('the_seo_framework_schema_graph_data', $record, PHP_INT_MAX);
     }
 
-    public static function resolve(string $template): string
+    /** Changes nothing about the template: this is the last moment before wp_head at which YOOtheme knows it. */
+    public static function resolve(mixed $template): mixed
     {
         try {
             [$layout, $params] = self::currentLayout();
@@ -183,13 +183,13 @@ final class Plugin
         $merge = static fn($graph) => is_array($graph) ? TypedNodes::merge($graph, $nodes) : $graph;
 
         match ($host) {
-            'yoast' => add_filter('wpseo_schema_graph', $merge, 30),
+            'yoast' => Hooks::filter('wpseo_schema_graph', $merge, 30),
             // After Rank Math's own entities (10, 99) and the image rewrite (120); before the recorder.
-            'rankmath' => add_filter('rank_math/json_ld', $merge, 130),
+            'rankmath' => Hooks::filter('rank_math/json_ld', $merge, 130),
             'aioseo' => Aioseo::addTypedNodes($nodes),
             'tsf' => Tsf::addTypedNodes($nodes),
             // No page graph to join (SEOPress free, unsupported plugins): the bridge's own block.
-            default => add_action('wp_head', static function () use ($nodes): void {
+            default => Hooks::action('wp_head', static function () use ($nodes): void {
                 $json = json_encode(
                     ['@context' => 'https://schema.org', '@graph' => $nodes],
                     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE,
@@ -241,7 +241,7 @@ final class Plugin
 
         Log::write(ThemeVersion::logLine($version));
 
-        add_action('admin_notices', static function () use ($version): void {
+        Hooks::action('admin_notices', static function () use ($version): void {
             if (!current_user_can('update_themes')) {
                 return;
             }
@@ -339,7 +339,7 @@ final class Plugin
         // Title: posts only. Archive title templates use %%term_title%% / %%name%%, and an archive
         // has no post ID to match the replacement against.
         if ($data->title !== '' && $postId > 0) {
-            add_filter('wpseo_replacements', static function ($replacements, $args) use ($data, $postId) {
+            Hooks::filter('wpseo_replacements', static function (mixed $replacements, mixed $args = null) use ($data, $postId) {
                 // Only for the page being rendered: replacement vars also run for other objects.
                 $isCurrent = self::objectId($args) === $postId;
 
@@ -355,12 +355,12 @@ final class Plugin
             $description = static fn() => $data->description;
 
             if (!$explicit('_yoast_wpseo_metadesc')) {
-                add_filter('wpseo_metadesc', $description, 20);
+                Hooks::filter('wpseo_metadesc', $description, 20);
             }
 
             // Yoast's og:description falls back to the meta description, then the excerpt.
             if (!$explicit('_yoast_wpseo_opengraph-description', '_yoast_wpseo_metadesc')) {
-                add_filter('wpseo_opengraph_desc', $description, 20);
+                Hooks::filter('wpseo_opengraph_desc', $description, 20);
             }
         }
 
@@ -373,7 +373,7 @@ final class Plugin
         if (!$explicit('_yoast_wpseo_opengraph-image', '_yoast_wpseo_opengraph-image-id')) {
             $meta = self::imageMeta($image);
 
-            add_filter('wpseo_add_opengraph_additional_images', static function ($images) use ($image) {
+            Hooks::filter('wpseo_add_opengraph_additional_images', static function ($images) use ($image) {
                 $canAdd = is_object($images) && method_exists($images, 'has_images') && method_exists($images, 'add_image_by_url');
 
                 if ($canAdd && !$images->has_images()) {
@@ -382,16 +382,16 @@ final class Plugin
 
                 return $images;
             });
-            add_filter('wpseo_opengraph_image', static fn() => $image, 20);
-            add_filter('wpseo_opengraph_image_width', static fn() => $meta['width'], 20);
-            add_filter('wpseo_opengraph_image_height', static fn() => $meta['height'], 20);
-            add_filter('wpseo_opengraph_image_type', static fn() => $meta['type'], 20);
+            Hooks::filter('wpseo_opengraph_image', static fn() => $image, 20);
+            Hooks::filter('wpseo_opengraph_image_width', static fn() => $meta['width'], 20);
+            Hooks::filter('wpseo_opengraph_image_height', static fn() => $meta['height'], 20);
+            Hooks::filter('wpseo_opengraph_image_type', static fn() => $meta['type'], 20);
             // JSON-LD: the same image becomes the page's primary image, so schema matches og:image.
-            add_filter('wpseo_schema_graph', static fn($graph) => is_array($graph) ? PrimaryImage::apply($graph, $image, $meta) : $graph, 20);
+            Hooks::filter('wpseo_schema_graph', static fn($graph) => is_array($graph) ? PrimaryImage::apply($graph, $image, $meta) : $graph, 20);
         }
 
         if (!$explicit('_yoast_wpseo_twitter-image', '_yoast_wpseo_twitter-image-id')) {
-            add_filter('wpseo_twitter_image', static fn() => $image, 20);
+            Hooks::filter('wpseo_twitter_image', static fn() => $image, 20);
         }
     }
 
@@ -528,7 +528,7 @@ final class Plugin
 
         // Title: posts only (archive templates use %term%; no post ID to match against).
         if ($data->title !== '' && $postId > 0) {
-            add_filter('rank_math/replacements', static function ($replacements, $args) use ($data, $postId) {
+            Hooks::filter('rank_math/replacements', static function (mixed $replacements, mixed $args = null) use ($data, $postId) {
                 // Only for the page being rendered: replacement vars also run for other objects.
                 $isCurrent = self::objectId($args) === $postId;
 
@@ -541,7 +541,7 @@ final class Plugin
         }
 
         if ($data->description !== '' && !$explicit('rank_math_description')) {
-            add_filter('rank_math/frontend/description', static fn() => $data->description, 20);
+            Hooks::filter('rank_math/frontend/description', static fn() => $data->description, 20);
         }
 
         $image = self::imageUrl($data);
@@ -555,13 +555,13 @@ final class Plugin
             // here, before the network's image() callback (priority 30) builds the images. Twitter
             // switches to the "facebook" prefix when "use Facebook data" is on.
             $prefix = $network;
-            add_action("rank_math/opengraph/{$network}", static function ($opengraph) use (&$prefix): void {
+            Hooks::action("rank_math/opengraph/{$network}", static function ($opengraph) use (&$prefix): void {
                 if (is_object($opengraph) && isset($opengraph->prefix) && is_string($opengraph->prefix)) {
                     $prefix = $opengraph->prefix;
                 }
             }, 29);
 
-            add_action("rank_math/opengraph/{$network}/add_images", static function ($images) use ($image, $explicit, &$prefix): void {
+            Hooks::action("rank_math/opengraph/{$network}/add_images", static function ($images) use ($image, $explicit, &$prefix): void {
                 $canAdd = is_object($images) && method_exists($images, 'add_image_by_url');
 
                 if ($canAdd && !$explicit("rank_math_{$prefix}_image_id")) {
@@ -576,7 +576,7 @@ final class Plugin
         // After its own entity hooks (10 and 99), make the bridge image the primary one.
         if (!$explicit('rank_math_facebook_image_id')) {
             $meta = self::imageMeta($image);
-            add_filter('rank_math/json_ld', static fn($graph) => is_array($graph) ? PrimaryImage::apply($graph, $image, $meta) : $graph, 120);
+            Hooks::filter('rank_math/json_ld', static fn($graph) => is_array($graph) ? PrimaryImage::apply($graph, $image, $meta) : $graph, 120);
         }
     }
 
@@ -593,7 +593,7 @@ final class Plugin
     {
         match ($host) {
             'yoast' => add_filter('wpseo_json_ld_output', '__return_false', PHP_INT_MAX),
-            'rankmath' => add_filter('rank_math/json_ld', static fn() => [], PHP_INT_MAX),
+            'rankmath' => Hooks::filter('rank_math/json_ld', static fn() => [], PHP_INT_MAX),
             'aioseo' => Aioseo::removeSchema(),
             'seopress' => SeoPress::removeSchema(),
             'tsf' => Tsf::removeSchema(),
@@ -606,14 +606,12 @@ final class Plugin
     {
         if ($data->title !== '') {
             // Replace only the title part: WordPress keeps its separator and site name.
-            add_filter('document_title_parts', static function (array $parts) use ($data): array {
-                $parts['title'] = $data->title;
-
-                return $parts;
+            Hooks::filter('document_title_parts', static function (mixed $parts) use ($data): mixed {
+                return is_array($parts) ? array_replace($parts, ['title' => $data->title]) : $parts;
             }, 20);
         }
 
-        add_action('wp_head', static function () use ($data): void {
+        Hooks::action('wp_head', static function () use ($data): void {
             $tags = [
                 ['name', 'description', $data->description],
                 ['property', 'og:title', $data->title],

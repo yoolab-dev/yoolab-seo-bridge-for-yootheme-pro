@@ -8,6 +8,7 @@ use SeoBridge\Core\PageSeoData;
 use SeoBridge\Core\Schema\PrimaryImage;
 use SeoBridge\Core\Schema\TypedNodes;
 use SeoBridge\WordPress\Log;
+use SeoBridge\WordPress\Hooks;
 use SeoBridge\WordPress\Plugin;
 
 /**
@@ -45,12 +46,12 @@ final class Aioseo
             $replace = esc_html($data->title);
 
             if ($search !== '') {
-                add_filter('aioseo_title', static fn($title) => is_string($title) ? str_replace($search, $replace, $title) : $title, 20);
+                Hooks::filter('aioseo_title', static fn($title) => is_string($title) ? str_replace($search, $replace, $title) : $title, 20);
             }
         }
 
         if ($data->description !== '' && $own['description'] === '' && $own['og_description'] === '' && $own['twitter_description'] === '') {
-            add_filter('aioseo_description', static fn() => $data->description, 20);
+            Hooks::filter('aioseo_description', static fn() => $data->description, 20);
         }
 
         $image = Plugin::imageUrl($data);
@@ -64,7 +65,7 @@ final class Aioseo
         $ownTwitter = $own['twitter_use_og'] ? $ownOg : !in_array($own['twitter_image_type'], ['', 'default'], true);
 
         if (!$ownOg) {
-            add_filter('aioseo_facebook_tags', static function ($tags) use ($image, $meta) {
+            Hooks::filter('aioseo_facebook_tags', static function ($tags) use ($image, $meta) {
                 if (!is_array($tags)) {
                     return $tags;
                 }
@@ -77,11 +78,11 @@ final class Aioseo
 
                 return $tags;
             }, 20);
-            add_filter('aioseo_schema_output', static fn($graph) => is_array($graph) ? PrimaryImage::apply($graph, $image, $meta) : $graph, 20);
+            Hooks::filter('aioseo_schema_output', static fn($graph) => is_array($graph) ? PrimaryImage::apply($graph, $image, $meta) : $graph, 20);
         }
 
         if (!$ownTwitter) {
-            add_filter('aioseo_twitter_tags', static function ($tags) use ($image) {
+            Hooks::filter('aioseo_twitter_tags', static function ($tags) use ($image) {
                 if (is_array($tags)) {
                     $tags['twitter:image'] = esc_url($image);
                 }
@@ -96,7 +97,7 @@ final class Aioseo
     {
         $nodes = self::escapeTags($nodes);
 
-        add_filter('aioseo_schema_output', static fn($graph) => is_array($graph) ? TypedNodes::merge($graph, $nodes) : $graph, 30);
+        Hooks::filter('aioseo_schema_output', static fn($graph) => is_array($graph) ? TypedNodes::merge($graph, $nodes) : $graph, 30);
     }
 
     public static function removeSchema(): void

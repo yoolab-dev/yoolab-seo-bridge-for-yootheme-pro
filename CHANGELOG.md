@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-30
+
+**This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
+*Tools → Site Health → Info → Server*. With PHP 8.3, ask your host to switch the site to 8.4 first. Until then your site
+stays on 0.7.1, which keeps working but gets no more updates, security fixes included.
+
+### Added
+
+- **Notice of new versions on WordPress.** The plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). The downloaded file must match the checksum of the release, or nothing
+  is installed. Versions up to 0.7.1 do not look for updates on WordPress: install this one by hand, once. Joomla already
+  shows new releases under *System → Update → Extensions*.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format) and a signed record of how it was built.
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
+- **A fault in the plugin never takes a page down.** After an interrupted update or an error in its code, the page keeps
+  what your SEO plugin or Joomla prints, and WordPress says so on the dashboard. Your elements stay in the layouts.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
+
+### Fixed
+
+- **Joomla:** the address of a social image chosen in the media manager carried Joomla's internal ending
+  (`#joomlaImage:…`). It is now the plain image address.
+
 ## [0.7.1] — 2026-12-28
 
 ### Security

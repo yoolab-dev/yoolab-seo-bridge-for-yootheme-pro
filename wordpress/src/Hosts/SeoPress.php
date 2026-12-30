@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SeoBridge\WordPress\Hosts;
 
 use SeoBridge\Core\PageSeoData;
+use SeoBridge\WordPress\Hooks;
 use SeoBridge\WordPress\Plugin;
 
 /**
@@ -40,12 +41,12 @@ final class SeoPress
 
         // Title: posts only (archive templates use %%term_title%%).
         if ($data->title !== '' && Plugin::postId() > 0 && !$own('_seopress_titles_title')) {
-            add_filter('seopress_titles_template_variables_array', static function ($variables) {
+            Hooks::filter('seopress_titles_template_variables_array', static function ($variables) {
                 self::$variables = is_array($variables) ? array_values($variables) : [];
 
                 return $variables;
             }, PHP_INT_MAX);
-            add_filter('seopress_titles_template_replace_array', static function ($replace) use ($data) {
+            Hooks::filter('seopress_titles_template_replace_array', static function ($replace) use ($data) {
                 if (!is_array($replace)) {
                     return $replace;
                 }
@@ -62,7 +63,7 @@ final class SeoPress
         }
 
         if ($data->description !== '' && !$own('_seopress_titles_desc')) {
-            add_filter('seopress_titles_desc', static fn() => $data->description, 20);
+            Hooks::filter('seopress_titles_desc', static fn() => $data->description, 20);
         }
 
         $image = Plugin::imageUrl($data);
@@ -72,20 +73,20 @@ final class SeoPress
         }
 
         if (!$own('_seopress_social_fb_img')) {
-            add_filter('seopress_social_og_thumb', static fn() => self::ogImage($image), 20);
+            Hooks::filter('seopress_social_og_thumb', static fn() => self::ogImage($image), 20);
         }
 
         // Twitter reuses the Facebook image when its own is empty: a hand-set Facebook image wins there too.
         if (!$own('_seopress_social_twitter_img', '_seopress_social_fb_img')) {
-            add_filter('seopress_social_twitter_card_thumb', static fn() => '<meta name="twitter:image" content="' . esc_url($image) . '">', 20);
+            Hooks::filter('seopress_social_twitter_card_thumb', static fn() => '<meta name="twitter:image" content="' . esc_url($image) . '">', 20);
         }
     }
 
     public static function removeSchema(): void
     {
-        add_filter('seopress_schemas_website_html', static fn() => '', PHP_INT_MAX);
-        add_filter('seopress_schemas_organization_html', static fn() => '', PHP_INT_MAX);
-        add_filter('seopress_schemas_graph', static fn() => [], PHP_INT_MAX);
+        Hooks::filter('seopress_schemas_website_html', static fn() => '', PHP_INT_MAX);
+        Hooks::filter('seopress_schemas_organization_html', static fn() => '', PHP_INT_MAX);
+        Hooks::filter('seopress_schemas_graph', static fn() => [], PHP_INT_MAX);
     }
 
     /** The og:image block in SEOPress's own format. */

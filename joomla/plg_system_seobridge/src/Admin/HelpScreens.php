@@ -174,7 +174,7 @@ final class HelpScreens
 
     private function helpLink(): string
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('extension_id'))
             ->from($this->db->quoteName('#__extensions'))
             ->where($this->db->quoteName('type') . " = 'plugin'")
@@ -192,7 +192,7 @@ final class HelpScreens
     /** YOOtheme keeps its templates in its system plugin's custom_data (key "templates"). */
     private function templates(): mixed
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('custom_data'))
             ->from($this->db->quoteName('#__extensions'))
             ->where($this->db->quoteName('type') . " = 'plugin'")
@@ -207,7 +207,7 @@ final class HelpScreens
     /** @return ?array{catid: int, language: string, fulltext: string} */
     private function article(int $id): ?array
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName(['catid', 'language', 'fulltext']))
             ->from($this->db->quoteName('#__content'))
             ->where($this->db->quoteName('id') . ' = :id')
@@ -224,7 +224,7 @@ final class HelpScreens
     /** @return list<int> */
     private function tags(int $id): array
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('tag_id'))
             ->from($this->db->quoteName('#__contentitem_tag_map'))
             ->where($this->db->quoteName('type_alias') . " = 'com_content.article'")
@@ -247,7 +247,7 @@ final class HelpScreens
             return [];
         }
 
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select('DISTINCT ' . $this->db->quoteName('p.id'))
             ->from($this->db->quoteName($table, 'n'))
             ->join('INNER', $this->db->quoteName($table, 'p'), $this->db->quoteName('p.lft') . ' < ' . $this->db->quoteName('n.lft') . ' AND ' . $this->db->quoteName('p.rgt') . ' > ' . $this->db->quoteName('n.rgt'))
@@ -265,7 +265,7 @@ final class HelpScreens
     /** The site's default language: what an "All languages" article is shown in by default. */
     private function siteLanguage(): string
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('params'))
             ->from($this->db->quoteName('#__extensions'))
             ->where($this->db->quoteName('type') . " = 'component'")
@@ -285,16 +285,17 @@ final class HelpScreens
     private function builderArticles(): array
     {
         $like = '%"type":"seo_%';
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName(['id', 'title', 'fulltext']))
             ->from($this->db->quoteName('#__content'))
             ->where($this->db->quoteName('fulltext') . ' LIKE :like')
             ->whereIn($this->db->quoteName('state'), [0, 1])
             ->order($this->db->quoteName('modified') . ' DESC')
-            ->bind(':like', $like);
+            ->bind(':like', $like)
+            ->setLimit(50);
         $articles = [];
 
-        foreach ($this->db->setQuery($query, 0, 50)->loadAssocList() as $row) {
+        foreach ($this->db->setQuery($query)->loadAssocList() as $row) {
             $layout = self::ownLayout(is_string($row['fulltext'] ?? null) ? $row['fulltext'] : '');
             $usage = $layout === null ? null : LayoutUsage::summarize($layout);
 
@@ -310,7 +311,7 @@ final class HelpScreens
     /** The default site template style, when it is YOOtheme Pro. */
     private function yoothemeStyle(): int
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('id'))
             ->from($this->db->quoteName('#__template_styles'))
             ->where($this->db->quoteName('client_id') . ' = 0')

@@ -8,6 +8,7 @@
 namespace {
     /** Joomla's site root, defined by its entry points (includes/defines.php). */
     const JPATH_ROOT = '';
+    const JVERSION = '6.2.2';
 }
 
 namespace Joomla\Event {
@@ -128,12 +129,17 @@ namespace Joomla\CMS\Plugin {
         {
             return false;
         }
+
+        public static function getPlugin(string $type, string $plugin): object
+        {
+            return new \stdClass();
+        }
     }
 
     use Joomla\CMS\Application\CMSApplicationInterface;
     use Joomla\Event\DispatcherInterface;
 
-    abstract class CMSPlugin
+    abstract class CMSPlugin implements \Joomla\CMS\Extension\PluginInterface
     {
         /** @param array<string, mixed> $config */
         public function __construct(array $config = []) {}
@@ -152,6 +158,8 @@ namespace Joomla\CMS\Plugin {
         {
             return null;
         }
+
+        public function setApplication(CMSApplicationInterface $application): void {}
 
         /** Real one (DispatcherAwareTrait) throws when unset; plugins always get one. */
         public function getDispatcher(): DispatcherInterface
@@ -330,12 +338,14 @@ namespace Joomla\Database {
 
         public function order(string $columns): static;
 
+        public function setLimit(int $limit = 0, int $offset = 0): static;
+
         public function bind(string $key, mixed &$value, string $dataType = ParameterType::STRING): static;
     }
 
     interface DatabaseInterface
     {
-        public function getQuery(bool $new = false): QueryInterface;
+        public function createQuery(): QueryInterface;
 
         /**
          * @param string|list<string> $name
@@ -403,5 +413,63 @@ namespace Joomla\CMS\Event\Model {
         {
             return null;
         }
+    }
+}
+
+namespace Joomla\CMS\Extension {
+    interface PluginInterface {}
+}
+
+namespace Joomla\CMS {
+    abstract class Factory
+    {
+        public static function getApplication(): Application\CMSApplicationInterface
+        {
+            throw new \RuntimeException('stub');
+        }
+    }
+}
+
+namespace Joomla\CMS\Installer {
+    class InstallerAdapter {}
+
+    interface InstallerScriptInterface
+    {
+        public function install(InstallerAdapter $adapter): bool;
+
+        public function update(InstallerAdapter $adapter): bool;
+
+        public function uninstall(InstallerAdapter $adapter): bool;
+
+        public function preflight(string $type, InstallerAdapter $adapter): bool;
+
+        public function postflight(string $type, InstallerAdapter $adapter): bool;
+    }
+}
+
+namespace Joomla\DI {
+    class Container
+    {
+        public function set(string $key, mixed $value): static
+        {
+            return $this;
+        }
+
+        /**
+         * @template T of object
+         *
+         * @param class-string<T> $key
+         *
+         * @return T
+         */
+        public function get(string $key): object
+        {
+            throw new \RuntimeException('stub');
+        }
+    }
+
+    interface ServiceProviderInterface
+    {
+        public function register(Container $container): void;
     }
 }

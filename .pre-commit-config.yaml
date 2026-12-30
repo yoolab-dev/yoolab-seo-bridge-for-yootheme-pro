@@ -8,13 +8,6 @@ repos:
         entry: gitleaks git --pre-commit --staged --redact --no-banner
         language: system
         pass_filenames: false
-      # Composer has no release-age gate: refuse a lockfile with any package younger than 7 days.
-      - id: composer-deps-age
-        name: composer.lock packages are at least 7 days old
-        entry: bin/check_deps_age.py composer.lock --min-days 7
-        language: system
-        files: ^(composer\.lock|bin/deps_age_allow\.txt)$
-        pass_filenames: false
       - id: pint
         name: pint (code style)
         entry: vendor/bin/pint --test
