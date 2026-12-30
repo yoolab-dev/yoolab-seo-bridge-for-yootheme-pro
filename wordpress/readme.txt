@@ -1,5 +1,5 @@
 === Yoolab SEO Bridge for YOOtheme Pro ===
-Contributors: lucascouts
+Contributors: adioskid
 Tags: seo, schema, structured data, yootheme, open graph
 Requires at least: 6.4
 Tested up to: 7.2
