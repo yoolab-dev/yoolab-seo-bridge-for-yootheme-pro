@@ -49,8 +49,8 @@ def look(name, locked=False, head=True, schema=True, logged=True, screen=True):
 
     if not locked:
         status, html = admin.request(site.screen())
-        # WordPress answers 403 for a page that no longer exists; a crash would be a 500.
-        check(f"{name}: the help screen {screen}", (status, "E2E faults page" in html) in ([(200, True)] if screen else [(200, False), (403, False)]), (status, html[-200:]))
+        # WordPress answers 403 or 404 for a page that no longer exists; a crash would be a 500.
+        check(f"{name}: the help screen {screen}", (status, "E2E faults page" in html) in ([(200, True)] if screen else [(200, False), (403, False), (404, False)]), (status, html[-200:]))
 
     log = php_log(mark)
     if locked:
