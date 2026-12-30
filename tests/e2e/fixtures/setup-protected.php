@@ -1,9 +1,9 @@
 <?php
 
-// Clean-install fixture (dev/clean-install.sh, after setup-clean-wp.php): two password-protected
+// For wordpress.py: two password-protected
 // entries. "seo-bridge-protected" is a page with its OWN builder layout; every value the bridge could
 // print carries the word HIDDEN. "seo-bridge-protected-post" is a post the single-post template of
-// setup-clean-wp.php would feed. Without the password neither may put a bridge value in the head.
+// setup-wp.php would feed. Without the password neither may put a bridge value in the head.
 // "seo-bridge-private", "-draft", "-pending" and "-scheduled" are unpublished copies of the page: their
 // addresses answer 404 and may not print those values either. "seo-bridge-disabled" is published, with
 // the same elements in a section that is switched off; in "-section", "-row" and "-column" a display

@@ -6,6 +6,7 @@ namespace SeoBridge\WordPress\Hosts;
 
 use SeoBridge\Core\PageSeoData;
 use SeoBridge\Core\Schema\TypedNodes;
+use SeoBridge\WordPress\Hooks;
 use SeoBridge\WordPress\Plugin;
 
 /**
@@ -40,12 +41,12 @@ final class Tsf
     {
         // Title: posts only, like the other hosts (archive titles come from the term).
         if ($data->title !== '' && Plugin::postId() > 0) {
-            add_filter('the_seo_framework_title_from_generation', static fn($title, $args = null) => $args === null ? $data->title : $title, 20, 2);
+            Hooks::filter('the_seo_framework_title_from_generation', static fn($title, $args = null) => $args === null ? $data->title : $title, 20, 2);
         }
 
         if ($data->description !== '') {
-            add_filter('the_seo_framework_enable_auto_description', static fn($enabled, $args = null) => $args === null ? true : $enabled, 20, 2);
-            add_filter('the_seo_framework_generated_description', static fn($desc, $args = null) => $args === null ? $data->description : $desc, 20, 2);
+            Hooks::filter('the_seo_framework_enable_auto_description', static fn($enabled, $args = null) => $args === null ? true : $enabled, 20, 2);
+            Hooks::filter('the_seo_framework_generated_description', static fn($desc, $args = null) => $args === null ? $data->description : $desc, 20, 2);
         }
 
         $image = Plugin::imageUrl($data);
@@ -54,7 +55,7 @@ final class Tsf
             return;
         }
 
-        add_filter('the_seo_framework_generated_image_details', static function ($details, $args = null, $single = false, $context = 'social') use ($image) {
+        Hooks::filter('the_seo_framework_generated_image_details', static function ($details, $args = null, $single = false, $context = 'social') use ($image) {
             return $args === null && $context === 'social' ? [self::imageDetails($image)] : $details;
         }, 20, 4);
     }
@@ -62,14 +63,14 @@ final class Tsf
     /** @param list<array<string, mixed>> $nodes */
     public static function addTypedNodes(array $nodes): void
     {
-        add_filter('the_seo_framework_schema_graph_data', static function ($graph, $args = null) use ($nodes) {
+        Hooks::filter('the_seo_framework_schema_graph_data', static function ($graph, $args = null) use ($nodes) {
             return $args === null && is_array($graph) ? TypedNodes::merge($graph, $nodes) : $graph;
         }, 20, 2);
     }
 
     public static function removeSchema(): void
     {
-        add_filter('the_seo_framework_schema_graph_data', static fn($graph, $args = null) => $args === null ? [] : $graph, PHP_INT_MAX - 1, 2);
+        Hooks::filter('the_seo_framework_schema_graph_data', static fn($graph, $args = null) => $args === null ? [] : $graph, PHP_INT_MAX - 1, 2);
     }
 
     /** @return array{url: string, id: int, width: int, height: int, alt: string, caption: string, filesize: int} */

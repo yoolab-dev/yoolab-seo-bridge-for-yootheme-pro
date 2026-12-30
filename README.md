@@ -4,7 +4,7 @@ Open-source bridge (MIT) between YOOtheme Pro and the SEO plugin your site alrea
 uses. It feeds that plugin with values it cannot see in a YOOtheme site: dynamic-template fields
 as title, description and social image. It does **not** replace your SEO plugin.
 
-**Status:** 0.7.1 — [released](https://github.com/yoolab-dev/yoolab-seo-bridge-for-yootheme-pro/releases/tag/v0.7.1). It has been tested on WordPress
+**Status:** 0.8.0. It has been tested on WordPress 6.7 and 7.2
 (Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4 and 6.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
 The log of every step is in [docs/spike-phase0.md](docs/spike-phase0.md); the changes are in
 [CHANGELOG.md](CHANGELOG.md).
@@ -27,8 +27,16 @@ version appears as a second plugin: activate it, then deactivate and delete the 
 both are active the new one waits and shows a notice, so no tag is printed twice. Your elements are
 stored in YOOtheme's layouts and stay as they are.
 
-Check the download against `SHA256SUMS` (`sha256sum -c SHA256SUMS`). Requirements: PHP 8.3+ and
-YOOtheme Pro 5.0.60 or later.
+Requirements: PHP 8.4+, YOOtheme Pro 5.0.60 or later, and WordPress 6.7+ or Joomla 5.4 / 6.
+
+**Updates.** Coming from 0.7.1 or older on WordPress, upload the new zip over the old one once: from 0.8.0 on, the plugins
+screen shows new versions, with "update now" and automatic updates (off until you turn them on). Joomla offers them in the
+extension manager. Neither CMS installs a file that does not match the checksum of the release. Check a download yourself:
+`SHA256SUMS`, or `gh attestation verify <file> --repo yoolab-dev/yoolab-seo-bridge-for-yootheme-pro` (from 0.8.0).
+
+**When the plugin breaks** (an update that stopped halfway, an error in its code), your pages go on without it: the SEO
+plugin prints its automatic values, and the elements stay in your layouts. The PHP error log names the fault, and WordPress
+says on the dashboard when the plugin could not start.
 
 **Why 5.0.60.** It fixes an unauthenticated remote code execution in YOOtheme Pro itself
 (CVE-2026-154967, 5.0.0–5.0.59). The bridge still runs on 5.0.53–5.0.59, because switching it off
@@ -77,35 +85,23 @@ first; the bridge turns itself back on.
 | `yootheme/` | YOOtheme module: the invisible "SEO" and "Schema" builder elements |
 | `wordpress/` | WordPress plugin adapter (Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, standalone) |
 | `joomla/plg_system_seobridge/` | Joomla system plugin adapter (standalone head + core schema.org graph) |
-| `bin/build.sh` | assembles the plugins and the reproducible release zips, the Joomla update feed + `SHA256SUMS` into `dist/`; attach all of them to a release |
-| `bin/check_head.py` | end-to-end head assertions against a running site |
-| `bin/check_schema.py` | end-to-end JSON-LD assertions (no duplicates, absolute image URLs, expected primary image) |
-| `bin/check_deps_age.py` | refuses a `composer.lock` with any package younger than 7 days, except security fixes named in `bin/deps_age_allow.txt` |
-| `dev/fixtures/` | sandbox fixtures (templates, own-layout page/article, image proof) |
-| `dev/run-wp-matrix.sh`, `dev/run-joomla-matrix.sh` | end-to-end checks of every host on the sandbox |
-| `dev/clean-install.sh`, `dev/clean-install/` | installs the release zips on a disposable WordPress + Joomla (ports 8180/8190) and smoke-tests them |
-| `dev/stubs/` | PHPStan stubs for the YOOtheme and Joomla symbols the bridge calls |
-| `tests/` | PHPUnit tests (CMS-agnostic core) |
-
-## Build and check
-
-```bash
-bin/build.sh                 # dist/yoolab-seo-bridge-for-yootheme-pro-{wordpress,joomla}-<version>.zip, seobridge-joomla-update.xml, SHA256SUMS
-dev/clean-install.sh         # install the zips on a fresh, disposable WP + Joomla and smoke-test
-dev/run-wp-matrix.sh         # every WordPress host on the shared sandbox
-dev/run-joomla-matrix.sh     # Joomla, core schema.org on and off
-```
+| `bin/build.sh` | builds the reproducible release zips, their update files and SBOMs, and `SHA256SUMS` into `dist/` |
+| `stubs/` | PHPStan stubs for the YOOtheme, Joomla and SEO plugin symbols the bridge calls |
+| `tests/Core/`, `tests/WordPress/` | PHPUnit tests |
+| `tests/e2e/` | the plugin on real sites: every SEO plugin, the builder in three browsers, faults, upgrades |
 
 ## Development
 
-Dev tools come from Composer (`composer install`; they are not shipped in `dist/`). Versions
-are pinned and `bin/check_deps_age.py` refuses any package younger than 7 days. A security fix does not have to wait:
-name its exact version and the reason in `bin/deps_age_allow.txt`.
-
 ```bash
-composer test       # PHPUnit
-composer analyse    # PHPStan, level max, PHP 8.3 target
-pre-commit install  # gitleaks, dependency age, PHPUnit and PHPStan before every commit
+composer install
+composer check               # Pint, PHPStan (level max, PHP 8.4 syntax), PHPUnit
+bin/build.sh all 0.8.0       # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
+                             # release; reproducible: same commit, same bytes
+pre-commit install           # gitleaks before every commit
+tests/e2e/lab/setup.sh       # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
+tests/e2e/run.sh             # over HTTP, with every SEO plugin and in the builder; BROWSER=firefox: another browser
+tests/e2e/faults.py wordpress       # the plugin broken in every way (also joomla, joomla54)
+VERSION=0.8.0 tests/e2e/upgrade.sh  # over the last release, then an update offered and installed by the CMS
 ```
 
 ## License

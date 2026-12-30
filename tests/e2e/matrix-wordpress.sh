@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # WordPress host matrix for SEO Bridge: Rank Math, Yoast, AIOSEO, SEOPress, The SEO Framework and no
-# SEO plugin, against the page-builder sandbox. Needs: dist/ built (bin/build.sh) and deployed, the five SEO
-# plugins installed.
+# SEO plugin, on the lab's WordPress, which has the five SEO plugins installed.
 #
 # For each host it proves, on post 540 (template "seobridge1"):
 #   1. bridge values reach the head (title/description carry the fixture's "Bridge: " prefix);
@@ -19,15 +18,17 @@
 # The post template also holds four Schema elements: one valid Event, Product, LocalBusiness and VideoObject per host.
 # With The SEO Framework it also checks a category archive and a static front page (term and home page
 # values typed in TSF win).
-# Leaves the sandbox as found: fixture restored, test meta removed, Yoast active.
+# Leaves the lab with no SEO plugin active.
 #
-# Usage: dev/run-wp-matrix.sh [<sandbox-dir>]   (default: ../page-builder/sandbox)
-#        WP_URL=http://localhost:8280 for a copy of the sandbox on another port.
+# Usage: tests/e2e/matrix-wordpress.sh [rankmath|yoast|aioseo|seopress|tsf|standalone ...]   (default: all)
+#   The plugin must be installed (run.sh does it); the lab's content comes from fixtures/content.php.
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
-sandbox="${1:-$root/../page-builder/sandbox}"
-site="${WP_URL:-http://localhost:8080}"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+e2e="$root/tests/e2e"
+hosts=("$@")
+((${#hosts[@]})) || hosts=(rankmath yoast aioseo seopress tsf standalone)
+site=http://localhost:8950
 url="$site/static-test-post-14/"
 page_url="$site/seo-bridge-page/"
 plain_url="$site/sample-page/" # no builder layout: theme templates and breadcrumbs
@@ -37,16 +38,14 @@ title_yoast="Bridge: Static test post 14 - YOOtheme Lab"
 title_core="Bridge: Static test post 14 &#8211; YOOtheme Lab"
 rc=0
 
-cd "$sandbox"
-
-# Runs WP-CLI in the sandbox. A failed command aborts the run with an error event: a silently
+# Runs WP-CLI in the lab. A failed command aborts the run with an error event: a silently
 # skipped step (plugin switch, fixture) would make later checks pass or fail for the wrong reason.
 wp() {
 	local err out rc=0
 	err="$(mktemp)"
-	# 512M: the shared sandbox loads many plugins (both SEO plugins at once during a switch) and
+	# 512M: two SEO plugins load at once during a switch and
 	# WP-CLI's default 128M runs out.
-	out="$(docker compose run --rm -T -v "$root/dev/fixtures:/fx:ro" wp-cli php -d memory_limit=512M /usr/local/bin/wp "$@" 2>"$err")" || rc=$?
+	out="$("$e2e/lab/compose.sh" run --rm -T wp-cli php -d memory_limit=512M /usr/local/bin/wp "$@" 2>"$err")" || rc=$?
 	if ((rc != 0)); then
 		echo "event=seo_bridge.matrix_error rc=$rc cmd='wp $1 $2' stderr='$(grep -v '^Warning' "$err" | tail -n 1)'" >&2
 	fi
@@ -56,7 +55,7 @@ wp() {
 }
 
 check() {
-	"$root/bin/check_head.py" "$@" || rc=1
+	"$e2e/check_head.py" "$@" || rc=1
 }
 
 # JSON-LD check, only where an SEO plugin prints a graph. Args: <label> <url> <page-img> <article-img>
@@ -64,7 +63,7 @@ schema() {
 	# No page image to check: no SEO plugin, SEOPress free (no WebPage/Article nodes), The SEO
 	# Framework (its WebPage node carries no image, no Article node).
 	[[ "$host" == standalone || "$host" == seopress || "$host" == tsf ]] && return 0
-	"$root/bin/check_schema.py" "$@" || rc=1
+	"$e2e/check_schema.py" "$@" || rc=1
 }
 
 seo_plugins=(wordpress-seo seo-by-rank-math all-in-one-seo-pack wp-seopress autodescription)
@@ -80,11 +79,11 @@ use_host() {
 	esac
 	[[ -z "$want" ]] || want="$want "
 
-	# The sandbox is shared: another session may switch plugins at the same moment. Try twice.
+	# Try twice: an SEO plugin may redirect or stop its first request after activation.
 	# --skip-plugins: with SEOPress active, `wp plugin list` prints nothing (exit 0).
 	local active="" attempt
 	for attempt in 1 2; do
-		wp plugin deactivate "${seo_plugins[@]}" >/dev/null
+		wp plugin deactivate "${seo_plugins[@]}" --skip-plugins --skip-themes >/dev/null
 		[[ -z "$want" ]] || wp plugin activate "${want% }" >/dev/null
 		active="$(wp plugin list --status=active --field=name --skip-plugins --skip-themes | grep -E '^(wordpress-seo|seo-by-rank-math|all-in-one-seo-pack|wp-seopress|autodescription)$' | tr '\n' ' ' || true)"
 		[[ "$active" == "$want" ]] && break
@@ -112,7 +111,7 @@ set_explicit() {
 		wp post meta update 540 _yoast_wpseo_opengraph-image "$site/wp-content/uploads/2026/12/$featured"
 		;;
 	aioseo)
-		wp eval-file /fx/aioseo-explicit.php on "$site/wp-content/uploads/2026/12/$featured"
+		wp eval-file /e2e/fixtures/aioseo-explicit.php on "$site/wp-content/uploads/2026/12/$featured"
 		;;
 	seopress)
 		wp post meta update 540 _seopress_titles_title "Custom title %%sep%% %%sitetitle%%"
@@ -139,57 +138,56 @@ clear_explicit() {
 		"_genesis_title", "_genesis_description", "_social_image_url", "_social_image_id"] as $key) {
 		delete_post_meta(540, $key);
 	}' >/dev/null
-	wp eval-file /fx/aioseo-explicit.php off >/dev/null
+	wp eval-file /e2e/fixtures/aioseo-explicit.php off >/dev/null
 }
 
-wp eval-file /fx/setup-wp-page.php >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-page.php >/dev/null
 # A run that died before its EXIT trap can leave the archive template or the static front page behind.
-wp eval-file /fx/setup-wp-archive-front.php archive off >/dev/null
-wp eval-file /fx/setup-wp-archive-front.php front off >/dev/null
-wp eval-file /fx/theme-breadcrumbs.php on >/dev/null
-# Leave the sandbox as found even when a step aborts: fixture, theme setting, Yoast active.
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php archive off >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php front off >/dev/null
+wp eval-file /e2e/fixtures/theme-breadcrumbs.php on >/dev/null
+# Leave the lab as found even when a step aborts: fixture, theme setting, no SEO plugin.
 # shellcheck disable=SC2329 # invoked by the EXIT trap below
 restore() {
-	wp eval-file /fx/theme-breadcrumbs.php off >/dev/null || true
-	wp eval-file /fx/setup-wp-archive-front.php archive off >/dev/null || true
-	wp eval-file /fx/setup-wp-archive-front.php front off >/dev/null || true
-	wp eval-file /fx/rankmath-local.php off >/dev/null || true
-	wp eval-file /fx/setup-wp.php >/dev/null || true
+	wp eval-file /e2e/fixtures/theme-breadcrumbs.php off >/dev/null || true
+	wp eval-file /e2e/fixtures/setup-wp-archive-front.php archive off >/dev/null || true
+	wp eval-file /e2e/fixtures/setup-wp-archive-front.php front off >/dev/null || true
+	wp eval-file /e2e/fixtures/rankmath-local.php off >/dev/null || true
+	wp eval-file /e2e/fixtures/setup-wp.php >/dev/null || true
 	clear_explicit || true
-	wp plugin deactivate seo-by-rank-math all-in-one-seo-pack wp-seopress autodescription >/dev/null || true
-	wp plugin activate wordpress-seo >/dev/null || true
+	wp plugin deactivate "${seo_plugins[@]}" --skip-plugins --skip-themes >/dev/null || true
 }
 trap restore EXIT
 
 # Breadcrumb count, JSON-LD and RDFa together, on every host (no JSON-LD expectations otherwise).
 breadcrumbs() {
-	"$root/bin/check_schema.py" "$1" "$2" - - 1 || rc=1
+	"$e2e/check_schema.py" "$1" "$2" - - 1 || rc=1
 }
 
-for host in rankmath yoast aioseo seopress tsf standalone; do
+for host in "${hosts[@]}"; do
 	use_host "$host"
 	title="$title_yoast"
 	[[ "$host" == standalone ]] && title="$title_core"
 
-	wp eval-file /fx/setup-wp.php >/dev/null
+	wp eval-file /e2e/fixtures/setup-wp.php >/dev/null
 	check "$host" "$url" "Bridge: " "Bridge: Spike excerpt" "$title" "$featured"
 	# Schema elements (Event, name bound to the post title; Product, LocalBusiness and Video, static): merged into the host graph, linked to
 	# its page node; with no SEO plugin, printed as the bridge's own graph.
-	"$root/bin/check_schema.py" "$host-event" "$url" - - --event "Static test post 14" --product "Bridge test mug" --business "Bridge test bakery" --video "Bridge test video" || rc=1
+	"$e2e/check_schema.py" "$host-event" "$url" - - --event "Static test post 14" --product "Bridge test mug" --business "Bridge test bakery" --video "Bridge test video" || rc=1
 	if [[ "$host" == rankmath ]]; then
 		# Live dedup: Rank Math Local SEO describes the same business (a subtype outside our list,
 		# typed [Florist, Organization]) -> only its node; under another name ours stays.
-		wp eval-file /fx/rankmath-local.php on "Bridge test bakery" Florist >/dev/null
-		"$root/bin/check_schema.py" rankmath-local-dedup "$url" - - --host-business "Bridge test bakery" || rc=1
-		wp eval-file /fx/rankmath-local.php on "Another shop" Florist >/dev/null
-		"$root/bin/check_schema.py" rankmath-local-other-name "$url" - - --business "Bridge test bakery" || rc=1
-		wp eval-file /fx/rankmath-local.php off >/dev/null
+		wp eval-file /e2e/fixtures/rankmath-local.php on "Bridge test bakery" Florist >/dev/null
+		"$e2e/check_schema.py" rankmath-local-dedup "$url" - - --host-business "Bridge test bakery" || rc=1
+		wp eval-file /e2e/fixtures/rankmath-local.php on "Another shop" Florist >/dev/null
+		"$e2e/check_schema.py" rankmath-local-other-name "$url" - - --business "Bridge test bakery" || rc=1
+		wp eval-file /e2e/fixtures/rankmath-local.php off >/dev/null
 	fi
 	breadcrumbs "$host-breadcrumbs-element" "$url"
 	breadcrumbs "$host-breadcrumbs-theme" "$plain_url"
 	schema "$host-schema" "$url" "$featured" "$featured"
 
-	wp eval-file /fx/proof-static-image.php >/dev/null
+	wp eval-file /e2e/fixtures/proof-static-image.php >/dev/null
 	check "$host-bridge-image" "$url" "Bridge: " "Bridge: Spike excerpt" "$title" "$static"
 	schema "$host-bridge-image-schema" "$url" "$static" "$static"
 
@@ -204,26 +202,28 @@ for host in rankmath yoast aioseo seopress tsf standalone; do
 		clear_explicit
 	fi
 
-	wp eval-file /fx/setup-wp.php no-schema >/dev/null
+	wp eval-file /e2e/fixtures/setup-wp.php no-schema >/dev/null
 	check "$host-no-schema" "$url" "Bridge: " "Bridge: Spike excerpt" "$title" "$featured"
-	"$root/bin/check_schema.py" "$host-no-schema-json-ld" "$url" absent || rc=1
+	"$e2e/check_schema.py" "$host-no-schema-json-ld" "$url" absent || rc=1
 done
+
+[[ " ${hosts[*]} " == *" tsf "* ]] || { echo "event=seo_bridge.matrix overall_rc=$rc"; exit "$rc"; }
 
 # The SEO Framework on a category archive and a static front page: the bridge feeds description and
 # image (archives keep TSF's own title), and what was typed in TSF for the term or the home page wins.
 use_host tsf
 cat_url="$site/category/uncategorized/"
 home_url="$site/"
-wp eval-file /fx/setup-wp-archive-front.php archive on >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php archive on >/dev/null
 check tsf-archive "$cat_url" "Category: Uncategorized" "Archive description typed" "Category: Uncategorized - YOOtheme Lab" "$static"
-wp eval-file /fx/setup-wp-archive-front.php archive own >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php archive own >/dev/null
 check tsf-archive-own "$cat_url" "Category: Uncategorized" "Term description written by hand." "Category: Uncategorized - YOOtheme Lab" "$static"
-wp eval-file /fx/setup-wp-archive-front.php archive off >/dev/null
-wp eval-file /fx/setup-wp-archive-front.php front on >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php archive off >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php front on >/dev/null
 check tsf-front "$home_url" "Page: " "Static page description" "Page: Bridge page fixture" "$static"
-wp eval-file /fx/setup-wp-archive-front.php front own >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php front own >/dev/null
 check tsf-front-own "$home_url" "Page: " "Home description written by hand." "Page: Bridge page fixture" "$static"
-wp eval-file /fx/setup-wp-archive-front.php front off >/dev/null
+wp eval-file /e2e/fixtures/setup-wp-archive-front.php front off >/dev/null
 
 echo "event=seo_bridge.matrix overall_rc=$rc"
 exit "$rc"

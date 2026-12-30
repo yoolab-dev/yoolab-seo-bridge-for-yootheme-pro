@@ -11,6 +11,7 @@ defined('_JEXEC') || defined('ABSPATH') || exit;
  * YOOtheme\app()->load().
  */
 
+use SeoBridge\Core\Guard;
 use SeoBridge\Core\Schema\ThemeSchema;
 use YOOtheme\Builder;
 use YOOtheme\Metadata;
@@ -31,9 +32,11 @@ return [
             $view->addLoader(static function (string $name, array $params, callable $next): mixed {
                 $html = $next($name, $params);
 
-                if (ThemeSchema::suppressBreadcrumbs()) {
-                    app(Metadata::class)->del('script:schemaorg-breadcrumb');
-                }
+                Guard::run('breadcrumbs', static function (): void {
+                    if (ThemeSchema::suppressBreadcrumbs()) {
+                        app(Metadata::class)->del('script:schemaorg-breadcrumb');
+                    }
+                });
 
                 return $html;
             }, '~theme/templates/breadcrumbs');
@@ -42,7 +45,7 @@ return [
             $view->addLoader(static function (string $name, array $params, callable $next): mixed {
                 $html = $next($name, $params);
 
-                return is_string($html) && ThemeSchema::suppressBreadcrumbs() ? ThemeSchema::stripRdfa($html) : $html;
+                return Guard::run('breadcrumbs', static fn(): mixed => is_string($html) && ThemeSchema::suppressBreadcrumbs() ? ThemeSchema::stripRdfa($html) : $html, $html);
             }, '*/elements/breadcrumbs/templates/template*');
         },
     ],

@@ -21,6 +21,7 @@ use Joomla\Event\Priority;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Plugin\System\SeoBridge\Admin\HelpScreens;
 use SeoBridge\Core\Collector;
+use SeoBridge\Core\Guard;
 use SeoBridge\Core\JoomlaHead;
 use SeoBridge\Core\PageSeoData;
 use SeoBridge\Core\Schema\GraphEnricher;
@@ -30,6 +31,9 @@ use Throwable;
 use YOOtheme\Url;
 
 use function YOOtheme\app;
+
+// The provider loads it before; for the seconds after an update OPcache may still run the provider of the previous version.
+require_once dirname(__DIR__, 2) . '/core/autoload.php';
 
 /**
  * Joomla adapter.
@@ -65,8 +69,8 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
 
     private bool $booted = false;
 
-    /** Core classes autoloaded and YOOtheme Pro supported: the admin help screens may run. */
-    private bool $coreLoaded = false;
+    /** YOOtheme Pro is installed and supported: the admin help screens may run. */
+    private bool $supported = false;
 
     /** YOOtheme Pro version the bridge refused to run on (administrator requests only) */
     private ?string $refused = null;
@@ -87,6 +91,11 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
 
     public function onAfterInitialise(): void
     {
+        Guard::run('onAfterInitialise', fn() => $this->start());
+    }
+
+    private function start(): void
+    {
         $app = $this->getApplication();
         $site = $app?->isClient('site') === true;
 
@@ -99,18 +108,6 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
             return; // YOOtheme Pro is not installed.
         }
 
-        spl_autoload_register(static function (string $class): void {
-            $prefix = 'SeoBridge\\Core\\';
-
-            if (str_starts_with($class, $prefix)) {
-                $file = dirname(__DIR__, 2) . '/core/src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
-
-                if (is_file($file)) {
-                    require $file;
-                }
-            }
-        });
-
         // Checked before YOOtheme's own boot test: the administrator dashboard does not boot YOOtheme,
         // and that is where the notice must show.
         $version = ThemeVersion::fromManifest(file_get_contents($manifest));
@@ -121,7 +118,7 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
             return;
         }
 
-        $this->coreLoaded = true;
+        $this->supported = true;
 
         if (!function_exists('YOOtheme\app')) {
             return; // YOOtheme is not booted on this administrator screen.
@@ -171,7 +168,12 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
     /** Read-only help tabs on the plugin's and the article's edit screens (administrator only). */
     public function onContentPrepareForm(PrepareFormEvent $event): void
     {
-        if (!$this->coreLoaded || $this->getApplication()?->isClient('administrator') !== true) {
+        Guard::run('onContentPrepareForm', fn() => $this->addHelp($event));
+    }
+
+    private function addHelp(PrepareFormEvent $event): void
+    {
+        if (!$this->supported || $this->getApplication()?->isClient('administrator') !== true) {
             return;
         }
 
@@ -180,6 +182,11 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
     }
 
     public function onBeforeCompileHead(): void
+    {
+        Guard::run('onBeforeCompileHead', fn() => $this->writeHeadAndSchema());
+    }
+
+    private function writeHeadAndSchema(): void
     {
         $data = $this->booted ? Collector::get() : null;
 
@@ -242,6 +249,11 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
 
     public function onBeforeRender(): void
     {
+        Guard::run('onBeforeRender', fn() => $this->beforeRender());
+    }
+
+    private function beforeRender(): void
+    {
         $this->noticeRefused();
 
         if ($this->booted && Collector::get()?->noSchema === true) {
@@ -264,6 +276,11 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
     }
 
     public function onSchemaBeforeCompileHead(BeforeCompileHeadEvent $event): void
+    {
+        Guard::run('onSchemaBeforeCompileHead', fn() => $this->enrichGraph($event));
+    }
+
+    private function enrichGraph(BeforeCompileHeadEvent $event): void
     {
         if (!$this->booted) {
             return;
@@ -298,7 +315,8 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
      */
     private function absoluteImage(string $path): string
     {
-        $image = (string) Url::to($path);
+        // Joomla's media field adds "#joomlaImage://…?width=…&height=…" to the file name; that is no part of the address.
+        $image = (string) Url::to((string) preg_replace('/#joomlaImage:.*$/s', '', $path));
 
         if (!preg_match('#^https?://#i', $image)) {
             $image = Uri::getInstance()->toString(['scheme', 'host', 'port']) . '/' . ltrim($image, '/');

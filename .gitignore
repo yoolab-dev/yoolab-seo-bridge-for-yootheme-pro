@@ -4,3 +4,5 @@ dist/
 vendor/
 .phpunit.cache/
 .ruff_cache/
+/.lab/
+__pycache__/

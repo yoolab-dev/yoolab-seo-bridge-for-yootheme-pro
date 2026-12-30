@@ -4,7 +4,7 @@ Licensed under the MIT License (see LICENSE).
 Third-party material
 --------------------
 
-dev/stubs/yootheme.php, dev/stubs/joomla.php
+stubs/yootheme.php, stubs/joomla.php
 Hand-written PHPStan declarations of the YOOtheme Pro and Joomla symbols the plugins call (names
 and parameter lists only). They contain no YOOtheme Pro or Joomla code, are licensed under the
 MIT License like the rest of this repository, are never loaded at runtime and are not part of

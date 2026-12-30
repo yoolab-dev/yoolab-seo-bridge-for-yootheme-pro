@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SeoBridge\WordPress;
 
+use SeoBridge\Core\Guard;
 use SeoBridge\Core\LayoutUsage;
 use Throwable;
 use WP_Post;
@@ -32,9 +33,9 @@ final class Admin
 
     public static function boot(string $pluginFile): void
     {
-        add_action('admin_menu', [self::class, 'menu']);
-        add_action('add_meta_boxes', [self::class, 'addMetaBox'], 10, 2);
-        add_filter('plugin_action_links_' . plugin_basename($pluginFile), [self::class, 'actionLinks']);
+        Hooks::action('admin_menu', [self::class, 'menu']);
+        Hooks::action('add_meta_boxes', [self::class, 'addMetaBox'], 10, 2);
+        Hooks::filter('plugin_action_links_' . plugin_basename($pluginFile), [self::class, 'actionLinks']);
     }
 
     public static function menu(): void
@@ -48,14 +49,10 @@ final class Admin
         );
     }
 
-    /**
-     * @param array<int|string, string> $links
-     *
-     * @return array<int|string, string>
-     */
-    public static function actionLinks(array $links): array
+    /** @param mixed $links list of HTML links; another plugin may have changed it to anything */
+    public static function actionLinks(mixed $links): mixed
     {
-        if (current_user_can(self::CAPABILITY)) {
+        if (is_array($links) && current_user_can(self::CAPABILITY)) {
             array_unshift($links, sprintf('<a href="%s">%s</a>', esc_url(self::pageUrl()), esc_html__('How it works', 'yoolab-seo-bridge-for-yootheme-pro')));
         }
 
@@ -72,6 +69,34 @@ final class Admin
     }
 
     public static function renderMetaBox(WP_Post $post): void
+    {
+        self::show('post box', static fn() => self::metaBox($post));
+    }
+
+    public static function renderPage(): void
+    {
+        self::show('help page', self::page(...));
+    }
+
+    /** Prints what $print prints, or after a fault one sentence instead of half a page. */
+    private static function show(string $where, callable $print): void
+    {
+        ob_start();
+        $whole = Guard::run($where, static function () use ($print): bool {
+            $print();
+
+            return true;
+        }, false);
+        $html = (string) ob_get_clean();
+
+        if ($whole) {
+            echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it was printed
+        } else {
+            echo '<div class="notice notice-error inline"><p>' . esc_html__('SEO Bridge could not show its information here. The PHP error log has the reason. Your pages are not affected.', 'yoolab-seo-bridge-for-yootheme-pro') . '</p></div>';
+        }
+    }
+
+    private static function metaBox(WP_Post $post): void
     {
         $host = Plugin::host();
         $template = self::templateFor($post);
@@ -111,7 +136,7 @@ final class Admin
         }
     }
 
-    public static function renderPage(): void
+    private static function page(): void
     {
         if (!current_user_can(self::CAPABILITY)) {
             return;
