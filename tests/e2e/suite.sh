@@ -64,14 +64,19 @@ eval_in() { # <session> <expression or function>: the value, strings without quo
 wait_for() { # <session> <expression that becomes true> [seconds]
   code "$1" "await page.waitForFunction($(quote "$2"), null, {timeout: ${3:-30}000});" >/dev/null || true
 }
-sign_in() { # <session> <user> <password>
-  step "$1" goto "$LOGIN"
-  if [[ "$PLATFORM" == joomla ]]; then
-    step "$1" fill '#mod-login-username' "$2"; step "$1" fill '#mod-login-password' "$3"; step "$1" click '#btn-login-submit'
-  else
-    step "$1" fill '#user_login' "$2"; step "$1" fill '#user_pass' "$3"; step "$1" click '#wp-submit'
-  fi
-  sleep 2
+sign_in() { # <session> <user> <password>; a second try, because the login page moves the focus while it loads
+  local try
+  for try in 1 2; do
+    step "$1" goto "$LOGIN"
+    if [[ "$PLATFORM" == joomla ]]; then
+      step "$1" fill '#mod-login-username' "$2"; step "$1" fill '#mod-login-password' "$3"; step "$1" click '#btn-login-submit'
+    else
+      step "$1" fill '#user_login' "$2"; step "$1" fill '#user_pass' "$3"; step "$1" click '#wp-submit'
+    fi
+    sleep 2
+    [[ "$(eval_in "$1" '!document.querySelector("#user_login, #mod-login-username")')" != true ]] || return 0
+    echo "suite: login try $try failed" >&2
+  done
 }
 open_customizer() { # <session>
   step "$1" goto "$CUSTOMIZER"
