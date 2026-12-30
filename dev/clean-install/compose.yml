@@ -65,7 +65,7 @@ services:
 
   joomla:
     cpuset: "0-7"
-    image: joomla:latest@sha256:94de7bd9aacc0b6474f8c629e40966a4d218be9cfa3b0c5e7c5e35a1ffb010b6
+    image: joomla:latest@sha256:3cf32db257d49ed3927a11964468022c1a2a6107c1a22cd404bd409895a82e7b
     depends_on: { joomla-db: { condition: service_healthy } }
     ports: ["127.0.0.1:8190:80"]
     environment:
