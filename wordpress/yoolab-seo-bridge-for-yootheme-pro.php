@@ -2,10 +2,11 @@
 
 /**
  * Plugin Name:       Yoolab SEO Bridge for YOOtheme Pro
+ * Plugin URI:        https://github.com/yoolab-dev/yoolab-seo-bridge-for-yootheme-pro
  * Description:       Feeds your SEO plugin with values from YOOtheme Pro layouts and dynamic templates, and adds typed structured data (Event, Product, Local business, Video).
  * Version:           0.7.1
- * Author:            Lucas C.S.
- * Author URI:        https://github.com/lucascouts
+ * Author:            Yoolab
+ * Author URI:        https://yoolab.dev
  * Requires at least: 6.4
  * Requires PHP:      8.3
  * License:           MIT
