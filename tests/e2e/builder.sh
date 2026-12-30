@@ -37,8 +37,8 @@ sign_in "$S" admin "$PASS"
 
 echo "== B1 the elements are in the picker"
 builder "$PAGE" 3
-picker="$(code "$S" 'await page.locator(".yo-builder-element").first().hover(); await page.locator(".yo-builder-element .yo-builder-icon-add, .yo-builder-element [class*=add]").first().click({timeout: 15000}); await page.waitForTimeout(2000); return await page.locator(".uk-modal.uk-open").innerText();' | tr '[:lower:]' '[:upper:]' || true)"
-check "B1 the group" "$picker" 'YOOLAB\N\NSEO\N'
+picker="$(code "$S" 'await page.locator(".yo-builder-element").first().hover(); await page.locator(".yo-builder-element .yo-builder-icon-add, .yo-builder-element [class*=add]").first().click({timeout: 15000}); await page.waitForTimeout(2000); return await page.locator(".uk-modal.uk-open").innerText();' | tr '[:lower:]' '[:upper:]' | sed -E 's/(\\N)+/\\N/g' || true)" # one line break: Safari's engine has more
+check "B1 the group" "$picker" 'YOOLAB\NSEO\N'
 check "B1 the Schema element" "$picker" "SCHEMA"
 
 echo "== B2 what is typed in the SEO element reaches the head"
