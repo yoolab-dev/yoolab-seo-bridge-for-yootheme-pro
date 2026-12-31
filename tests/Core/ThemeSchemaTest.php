@@ -94,4 +94,9 @@ final class ThemeSchemaTest extends TestCase
 
         self::assertSame('<span>typeof="x" is just text</span>', ThemeSchema::stripRdfa($html));
     }
+
+    public function testNothingIsLeftWhereAnRdfaMetaTagStood(): void
+    {
+        self::assertSame('<li><a href="/">Home</a></li>', ThemeSchema::stripRdfa('<li typeof="ListItem"><a href="/" property="item">Home</a><meta property="position" content="1"></li>'));
+    }
 }

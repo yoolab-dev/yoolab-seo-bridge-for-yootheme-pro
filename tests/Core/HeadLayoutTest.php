@@ -83,4 +83,13 @@ final class HeadLayoutTest extends TestCase
         self::assertNull(HeadLayout::from(['type' => 'layout', 'children' => 'x']));
         self::assertNull(HeadLayout::from(['type' => 'layout', 'children' => ['x', ['children' => null]]]));
     }
+
+    /** YOOtheme fails on this leftover when no real row is around the element. */
+    public function testALeftoverDisplayOptionOfTheElementIsRemoved(): void
+    {
+        $element = ['type' => 'seo_bridge', 'props' => ['seo_title' => 'Title', 'container_padding_remove' => true]];
+
+        self::assertSame(self::SEO, HeadLayout::from($element));
+        self::assertSame(['type' => 'seo_schema'], HeadLayout::from(['type' => 'seo_schema']));
+    }
 }

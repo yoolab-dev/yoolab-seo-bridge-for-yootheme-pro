@@ -115,4 +115,52 @@ final class FieldsTest extends TestCase
         self::assertSame('https://x.test/p/#product', $nodes[0]['@id'] ?? null);
         self::assertSame(['Product#1: cannot resolve rel.jpg'], $errors);
     }
+
+    /** Dynamic fields hand over numbers and text with spaces around it. */
+    public function testValuesAreTrimmedAndNumbersAccepted(): void
+    {
+        $utc = new DateTimeZone('UTC');
+
+        self::assertSame('2026-12-11T19:30:00+00:00', Fields::iso(" 2026-12-11 19:30\n", $utc));
+        self::assertTrue(Fields::hasTime(' 2026-12-11 19:30 '));
+        self::assertSame('45', Fields::price(45));
+        self::assertSame('45.50', Fields::price(' 45,50 '));
+        self::assertSame('EUR', Fields::currency(' eur '));
+        self::assertSame('https://example.test/a', Fields::url(' https://example.test/a ', null));
+        self::assertNull(Fields::date(2026, $utc));
+        self::assertNull(Fields::currency(978));
+        self::assertFalse(Fields::hasTime(2026));
+    }
+
+    /** A list or nothing at all is not a value. */
+    public function testValuesThatAreNoTextAreRefused(): void
+    {
+        foreach ([null, [], ['2026-12-11']] as $value) {
+            self::assertNull(Fields::date($value, new DateTimeZone('UTC')));
+            self::assertNull(Fields::price($value));
+            self::assertNull(Fields::currency($value));
+            self::assertSame('', Fields::url($value, static fn(string $path): string => 'https://example.test/' . $path));
+        }
+    }
+
+    /** 29 February exists in a leap year only: the year takes part in the check. */
+    public function testLeapDays(): void
+    {
+        self::assertSame('2028-02-29', Fields::iso('2028-02-29', new DateTimeZone('UTC')));
+        self::assertNull(Fields::iso('2027-02-29', new DateTimeZone('UTC')));
+    }
+
+    public function testAHostThatIsNoHostGivesNoUrl(): void
+    {
+        self::assertSame('', Fields::url('https://exa mple.test/', null));
+        self::assertSame('', Fields::url('https://-/', null));
+    }
+
+    public function testASecondQuestionMarkBelongsToTheQuery(): void
+    {
+        self::assertSame('https://example.test/?a=1?b', Fields::withoutTracking('https://example.test/?a=1?b&utm_source=x'));
+        self::assertSame('https://example.test/?a=1&b=2', Fields::withoutTracking('https://example.test/?a=1&&b=2'));
+        self::assertSame('https://example.test/', Fields::withoutTracking('https://example.test/?'));
+        self::assertSame('https://example.test/#top', Fields::withoutTracking('https://example.test/?gclid=1#top'));
+    }
 }

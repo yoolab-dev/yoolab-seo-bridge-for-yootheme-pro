@@ -114,4 +114,48 @@ final class VideoSchemaTest extends TestCase
     {
         self::assertSame($expected, VideoSchema::duration($value));
     }
+
+    private const VIDEO = ['video_name' => 'Tour', 'video_upload_date' => '2026-01-10', 'video_url' => 'https://youtu.be/dQw4w9WgXcQ'];
+
+    public function testTheFirstVideoHasNoNumberAndTheSecondHas(): void
+    {
+        $utc = new DateTimeZone('UTC');
+
+        self::assertSame(self::PAGE . '#video', VideoSchema::fromProps(self::VIDEO, self::PAGE, $utc)['@id'] ?? null);
+        self::assertSame(self::PAGE . '#video-2', VideoSchema::fromProps(self::VIDEO, self::PAGE, $utc, 2)['@id'] ?? null);
+    }
+
+    public function testNoNameOrNoVideoGivesNoNode(): void
+    {
+        self::assertNull(self::node(array_diff_key(self::VIDEO, ['video_name' => 1])));
+        self::assertNull(self::node(array_diff_key(self::VIDEO, ['video_url' => 1])));
+        self::assertSame(['', '', ''], VideoSchema::source(null, null));
+    }
+
+    public function testADescriptionIsCutAt5000Characters(): void
+    {
+        foreach ([5000, 5001] as $typed) {
+            $description = self::node(['video_description' => str_repeat('a', $typed)] + self::VIDEO)['description'] ?? null;
+            self::assertIsString($description);
+            self::assertSame(5000, mb_strlen($description));
+        }
+    }
+
+    public function testAVideoThatExpiresWhenItAppearsHasNoExpiry(): void
+    {
+        self::assertArrayNotHasKey('expires', self::node(['video_expires' => '2026-01-10'] + self::VIDEO) ?? []);
+        self::assertArrayNotHasKey('expires', self::node(['video_expires' => '2026-01-09'] + self::VIDEO) ?? []);
+        self::assertSame('2026-01-11', self::node(['video_expires' => '2026-01-11'] + self::VIDEO)['expires'] ?? null);
+    }
+
+    public function testDurationsAtTheEdgeOfAnHourAndAMinute(): void
+    {
+        self::assertSame('PT59M59S', VideoSchema::duration('59:59'));
+        self::assertSame('PT1H', VideoSchema::duration('1:00:00'));
+        self::assertSame('PT1H', VideoSchema::duration(3600));
+        self::assertSame('PT2H1S', VideoSchema::duration(' 7201 '));
+        self::assertSame('PT1H59M', VideoSchema::duration('1:59:00'));
+        self::assertSame('PT1M', VideoSchema::duration(60));
+        self::assertNull(VideoSchema::duration(['60']));
+    }
 }

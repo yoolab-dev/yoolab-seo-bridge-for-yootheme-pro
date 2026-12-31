@@ -92,4 +92,12 @@ final class GraphEnricherTest extends TestCase
         self::assertArrayNotHasKey('primaryImageOfPage', self::node($graph, 0));
         self::assertArrayNotHasKey('image', self::node($graph, 1));
     }
+
+    /** A picture written into the page itself has no address to complete. */
+    public function testAnEmbeddedPictureIsLeftAlone(): void
+    {
+        $graph = GraphEnricher::enrich([['@type' => 'Article', 'image' => 'data:image/gif;base64,R0lGOD']], '', self::ROOT);
+
+        self::assertSame('data:image/gif;base64,R0lGOD', self::node($graph, 0)['image']);
+    }
 }
