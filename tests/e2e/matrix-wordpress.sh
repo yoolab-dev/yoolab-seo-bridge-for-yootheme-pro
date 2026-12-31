@@ -45,7 +45,7 @@ wp() {
 	err="$(mktemp)"
 	# 512M: two SEO plugins load at once during a switch and
 	# WP-CLI's default 128M runs out.
-	out="$("$e2e/lab/compose.sh" run --rm -T wp-cli php -d memory_limit=512M /usr/local/bin/wp "$@" 2>"$err")" || rc=$?
+	out="$("$e2e/lab/compose.sh" exec -T wp-cli php -d memory_limit=512M /usr/local/bin/wp "$@" 2>"$err")" || rc=$?
 	if ((rc != 0)); then
 		echo "event=seo_bridge.matrix_error rc=$rc cmd='wp $1 $2' stderr='$(grep -v '^Warning' "$err" | tail -n 1)'" >&2
 	fi

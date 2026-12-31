@@ -3,15 +3,21 @@
 halfway does, and some of its functions throw. Every time: visitors get the page, at worst with the head the CMS or the SEO
 plugin makes; pages can be saved and keep their SEO and Schema elements. All of it is undone again, also when the script stops.
 
-Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54>
+Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54|all>   (all: at the same time)
   Installs dist/'s zip of VERSION (default 0.0.0-dev) first.
 """
 
 import re
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
+
+if sys.argv[1:2] == ["all"]:
+    sites = [subprocess.Popen([sys.executable, __file__, target, *sys.argv[2:]]) for target in ("wordpress", "joomla", "joomla54")]
+    signal.signal(signal.SIGTERM, lambda *_: [one.terminate() for one in sites])
+    sys.exit(max(abs(one.wait()) for one in sites))
 
 sys.path.insert(0, str(Path(__file__).parent))
 import site_under_test as site  # noqa: E402
@@ -23,8 +29,7 @@ from site_under_test import (  # noqa: E402
 def look(name, locked=False, head=True, schema=True, logged=True, screen=True):
     """locked: the plugin could not start; head: title and description come from the SEO element; schema: the Schema element's
     data is printed; screen: the help screen works."""
-    print(f"{site.passed} passed, {site.failed} failed; next: {name}", file=sys.stderr, flush=True)
-    time.sleep(3)  # OPcache looks at files again every 2 s
+    print(f"{TARGET}: {site.passed} passed, {site.failed} failed; next: {name}", file=sys.stderr, flush=True)
     mark = log_mark()
     if locked:
         head = schema = False
@@ -109,9 +114,9 @@ HOSTS = (
     ("wp-seopress", "src/Hosts/SeoPress.php", "feed", NOTHING),
     ("autodescription", "src/Hosts/Tsf.php", "feed", NOTHING),
 )
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so that a stopped run repairs the site too
 host = None
 try:
+    site.look_at_files(every_request=True)
     look("healthy", logged=False)
     for file, function, changes in FAULTS:
         inject(file, function)
@@ -123,7 +128,6 @@ try:
                 wp("plugin", "deactivate", host, "--skip-plugins", "--skip-themes")
             wp("plugin", "activate", plugin)
             host = plugin
-            time.sleep(3)
             look(f"healthy with {plugin}", logged=False)
         inject(file, function)
         look(f"{plugin}, fault in {Path(file).stem}::{function}", **changes)
@@ -144,6 +148,7 @@ try:
     look("repaired", logged=False)
 finally:
     repair()
+    site.look_at_files(every_request=False)
     if host:
         wp("plugin", "deactivate", host, "--skip-plugins", "--skip-themes")
     site.drop(PAGE)
