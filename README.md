@@ -6,8 +6,8 @@ as title, description and social image. It does **not** replace your SEO plugin.
 
 **Website:** [yoolab.dev/plugins/seo-bridge](https://yoolab.dev/plugins/seo-bridge/) · **Guide:** [yoolab.dev/docs/seo-bridge](https://yoolab.dev/docs/seo-bridge/)
 
-**Status:** 0.8.0. It has been tested on WordPress 6.7 and 7.2
-(Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4 and 6.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
+**Status:** 0.8.0. It has been tested on WordPress 7.2
+(Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4.12 and 6.2.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
 The log of every step is in [docs/spike-phase0.md](docs/spike-phase0.md); the changes are in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -29,7 +29,12 @@ version appears as a second plugin: activate it, then deactivate and delete the 
 both are active the new one waits and shows a notice, so no tag is printed twice. Your elements are
 stored in YOOtheme's layouts and stay as they are.
 
-Requirements: PHP 8.4+, YOOtheme Pro 5.0.60 or later, and WordPress 6.7+ or Joomla 5.4 / 6.
+| Needs | At least |
+|---|---|
+| WordPress | 7.2 |
+| Joomla | 5.4.12 on Joomla 5, 6.2.2 on Joomla 6 |
+| PHP | 8.4 |
+| YOOtheme Pro | 5.0.60 |
 
 **Updates.** Coming from 0.7.1 or older on WordPress, upload the new zip over the old one once: from 0.8.0 on, the plugins
 screen shows new versions, with "update now" and automatic updates (off until you turn them on). Joomla offers them in the

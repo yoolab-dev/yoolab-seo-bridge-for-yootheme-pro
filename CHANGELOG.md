@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **WordPress 7.2 or newer is required** (it was 6.7): only the newest WordPress version is supported from now on. A
+  site below it keeps the version it has and gets no more updates of this plugin, security fixes included, until
+  WordPress is updated.
+- **Joomla 5.4.12 or newer on Joomla 5, 6.2.2 or newer on Joomla 6** (it was any 5.4 or 6 version): the latest patch
+  of each line Joomla maintains. The installer refuses an older one and names the version the site needs. The update is
+  no longer offered on Joomla 6.0 and 6.1, lines Joomla no longer maintains.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; for Joomla it was checked against signatures written by hand. The Joomla plugin no longer uses the parts
+  of Joomla's plugin class that go away in Joomla 7. Nothing changes on your site.
+- Development: a deprecation or a notice now fails the unit tests on every PHP, and CI also runs them on the newest one.
+
 ## [0.8.0] - 2026-12-30
 
 **This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
