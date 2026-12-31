@@ -4,6 +4,8 @@ Open-source bridge (MIT) between YOOtheme Pro and the SEO plugin your site alrea
 uses. It feeds that plugin with values it cannot see in a YOOtheme site: dynamic-template fields
 as title, description and social image. It does **not** replace your SEO plugin.
 
+**Website:** [yoolab.dev/plugins/seo-bridge](https://yoolab.dev/plugins/seo-bridge/) · **Guide:** [yoolab.dev/docs/seo-bridge](https://yoolab.dev/docs/seo-bridge/)
+
 **Status:** 0.8.0. It has been tested on WordPress 6.7 and 7.2
 (Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4 and 6.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
 The log of every step is in [docs/spike-phase0.md](docs/spike-phase0.md); the changes are in
