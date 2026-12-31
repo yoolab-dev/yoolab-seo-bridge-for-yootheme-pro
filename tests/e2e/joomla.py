@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""SEO Bridge on one of the lab's Joomla sites, over HTTP: the address of a picture chosen in Joomla's media field, what an
-unpublished article answers, and the help tabs.
+"""SEO Bridge on one of the lab's Joomla sites, over HTTP: a page's body does not change, the address of a
+picture chosen in Joomla's media field, what an unpublished article answers, and the help tabs.
 
 Usage: python3 tests/e2e/joomla.py <joomla|joomla54|joomla-php85>   (run.sh installs the plugin and runs matrix-joomla.sh first)
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import site_under_test as site  # noqa: E402
-from site_under_test import Session, address, check, database, drop, head, new_page, product, screen, seo, text, visitor, yt  # noqa: E402
+from site_under_test import Session, address, check, database, drop, head, new_page, product, same_page, screen, seo, text, visitor, yt  # noqa: E402
 
 guest, admin = visitor(), Session("admin")
 PAGE = new_page("E2E joomla page", text("HOST"), seo(
@@ -23,6 +23,8 @@ try:
     image = tags.get("og:image", "")
     check("the social image is the file's address", re.fullmatch(r"http://localhost:\d+/images/joomla_black\.png(\?\w+)?", image), image)
     check("and it is there", image and yt.urllib.request.urlopen(image, timeout=30).status == 200, image)
+
+    same_page(guest, address(PAGE))
 
     status, html = admin.request(screen())
     check("the help tab lists the page", status == 200 and "E2E joomla page" in html and "How it works" in html, status)

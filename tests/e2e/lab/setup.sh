@@ -34,6 +34,9 @@ wordpress() { # <service> <port> <its wp-cli>
     wp rewrite structure '/%postname%/' --hard >/dev/null
     wp plugin install wordpress-seo seo-by-rank-math all-in-one-seo-pack wp-seopress autodescription >/dev/null
     wp plugin update --all >/dev/null
+    wp option get seopress_activated >/dev/null || wp option delete seopress_titles_option_name >/dev/null || true # its first activation writes its defaults only where there are none
+    wp plugin activate wp-seopress >/dev/null
+    wp plugin deactivate wp-seopress --skip-plugins >/dev/null
     wp eval-file /e2e/fixtures/content.php
     echo "lab: $1 WordPress $(wp core version), YOOtheme $(wp theme get yootheme --field=version), PHP $(./compose.sh exec -T "$1" php -r 'echo PHP_VERSION;')"
 }

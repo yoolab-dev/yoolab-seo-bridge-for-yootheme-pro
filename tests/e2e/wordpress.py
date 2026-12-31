@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""SEO Bridge on the lab's WordPress, over HTTP: what a page hides stays out of its head, who may read it gets the values,
-the help page and the post box, and the lock on a YOOtheme Pro version with a critical flaw.
+"""SEO Bridge on the lab's WordPress, over HTTP: what a page hides stays out of its head, who may read it gets the
+values, a page's body does not change, the help page and the post box, and the lock on a YOOtheme Pro version with a critical flaw.
 
 Usage: python3 tests/e2e/wordpress.py [wordpress|wordpress-php86]   (run.sh installs the plugin first)
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 sys.argv[1:] = sys.argv[1:] or ["wordpress"]
 sys.path.insert(0, str(Path(__file__).parent))
 import site_under_test as site  # noqa: E402
-from site_under_test import Session, check, head, run, screen, shell, visitor, wp, yt  # noqa: E402
+from site_under_test import Session, check, drop, head, new_page, product, run, same_page, screen, seo, shell, text, visitor, wp, yt  # noqa: E402
 
 VALUES = ("HIDDEN title", "HIDDEN description", "HIDDEN-image", "HIDDEN product")
 wp("plugin", "deactivate", *"wordpress-seo seo-by-rank-math all-in-one-seo-pack wp-seopress autodescription".split(), "--skip-plugins", "--skip-themes")
@@ -38,6 +38,12 @@ typed.request("/wp-login.php?action=postpass", {"post_password": "open-sesame"})
 for kind, session, address in (("password typed", typed, "page"), ("condition met", guest, "shown"), ("administrator on the private page", admin, "private")):
     status, html = session.request(addresses[address])
     check(f"{kind}: every value", status == 200 and all(value in html for value in VALUES) and "HIDDEN title" in head(html)["title"], [v for v in VALUES if v not in html])
+
+page = new_page("E2E body page", text("HOST"), seo(title="Bridge title"), product("Bridge product"))
+try:
+    same_page(guest, site.address(page))
+finally:
+    drop(page)
 
 status, html = admin.request(screen())
 check("the help page lists the template", status == 200 and "SEO Bridge spike" in html and "Members page" in html, (status, html[-200:]))

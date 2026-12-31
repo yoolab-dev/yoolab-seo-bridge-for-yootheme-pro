@@ -135,6 +135,26 @@ def drop(*pages):
         wp("post", "delete", *[str(page) for page in pages], "--force")
 
 
+def switch(on):
+    if JOOMLA:
+        database(f"UPDATE #__extensions SET enabled = {int(on)} WHERE element = 'seobridge' AND folder = 'system'")
+    else:
+        wp("plugin", "activate" if on else "deactivate", SLUG)
+
+
+def same_page(guest, path):
+    """The elements print nothing: what visitors see, hear and can reach with the keyboard is byte for byte the page without the plugin."""
+    def body():
+        status, html = guest.request(path)
+        return status, html.split("</head>", 1)[-1]
+    on = body()
+    switch(False)
+    try:
+        off = body()
+    finally:
+        switch(True)
+    first = next((at for at, (a, b) in enumerate(zip(on[1], off[1])) if a != b), min(len(on[1]), len(off[1])))
+    check("the page's body is the one without the plugin", on == off and on[0] == 200 and "HOST" in on[1], (on[0], off[0], on[1][max(0, first - 60):first + 120], off[1][max(0, first - 60):first + 120]))
 
 
 def install():

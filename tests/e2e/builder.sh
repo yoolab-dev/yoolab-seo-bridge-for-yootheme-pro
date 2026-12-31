@@ -17,7 +17,8 @@ $1"
 enc() { jq -rn --arg u "$1" '$u|@uri'; }
 builder() { # <page id> <expected number of cards>
     step "$S" goto "$CUSTOMIZER&section=builder&site=$(enc "$SITE$(py "print(address($1))")")"
-    wait_for "$S" "document.querySelectorAll('.yo-builder-element').length === $2"
+    # The first time after YOOtheme was installed it compiles its style, and a window covers the editor meanwhile.
+    wait_for "$S" "document.querySelectorAll('.yo-builder-element').length === $2 && !document.querySelector('.uk-modal.uk-open')" 80
 }
 save_layout() { # <text>: saves until what goes to the server holds it; the editor takes a typed value over with a delay
     code "$S" "
@@ -45,7 +46,7 @@ sign_in "$S" admin "$PASS"
 
 echo "== B1 the elements are in the picker"
 builder "$PAGE" 3
-picker="$(code "$S" 'await page.locator(".yo-builder-element").first().hover(); await page.locator(".yo-builder-element .yo-builder-icon-add, .yo-builder-element [class*=add]").first().click({timeout: 15000}); await page.locator(".uk-modal.uk-open").filter({hasText: /schema/i}).waitFor({timeout: 15000}); return await page.locator(".uk-modal.uk-open").innerText();' | tr '[:lower:]' '[:upper:]' | sed -E 's/(\\N)+/\\N/g' || true)" # one line break: Safari's engine has more
+picker="$(code "$S" 'await page.locator(".yo-builder-element").first().hover({timeout: 60000}); await page.locator(".yo-builder-element .yo-builder-icon-add, .yo-builder-element [class*=add]").first().click({timeout: 15000}); await page.locator(".uk-modal.uk-open").filter({hasText: /schema/i}).waitFor({timeout: 15000}); return await page.locator(".uk-modal.uk-open").innerText();' | tr '[:lower:]' '[:upper:]' | sed -E 's/(\\N)+/\\N/g' || true)" # one line break: Safari's engine has more
 check "B1 the group" "$picker" 'YOOLAB\NSEO\N'
 check "B1 the Schema element" "$picker" "SCHEMA"
 
