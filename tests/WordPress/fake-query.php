@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Stand-ins for the WordPress functions Plugin::post() asks. PHP looks a function up in the caller's
-// namespace first, so these answer instead of WordPress; the WP_Post class comes from the stubs package.
+// namespace first, so these answer instead of WordPress; the WP_Post class is the one of tests/Support.
 
 namespace SeoBridge\Tests\WordPress {
     use WP_Post;
@@ -11,9 +11,7 @@ namespace SeoBridge\Tests\WordPress {
     use WP_Term;
     use WP_User;
 
-    if (!class_exists(WP_Post::class, false)) {
-        require_once dirname(__DIR__, 2) . '/vendor/php-stubs/wordpress-stubs/wordpress-stubs.php';
-    }
+    require_once dirname(__DIR__) . '/Support/wordpress.php';
 
     final class FakeQuery
     {

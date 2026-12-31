@@ -7,18 +7,23 @@
          failOnWarning="true"
          failOnNotice="true"
          failOnDeprecation="true"
-         failOnRisky="true">
+         failOnRisky="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         displayDetailsOnTestsThatTriggerNotices="true"
+         displayDetailsOnTestsThatTriggerWarnings="true">
+    <!-- A deprecation or a notice fails the run on every PHP, and the run names its line: the code must be ready for the next
+         PHP before that PHP is the one a site runs. -->
     <testsuites>
-        <testsuite name="core">
+        <!-- Pure PHP: no WordPress, no Joomla, no YOOtheme. -->
+        <testsuite name="Unit">
             <directory>tests/Core</directory>
-        </testsuite>
-        <testsuite name="wordpress">
             <directory>tests/WordPress</directory>
         </testsuite>
     </testsuites>
     <source>
         <include>
             <directory>core/src</directory>
+            <file>wordpress/src/Updates.php</file>
         </include>
     </source>
 </phpunit>

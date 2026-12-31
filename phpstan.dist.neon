@@ -17,6 +17,9 @@ parameters:
         - yootheme/elements/seo_schema/element.php
         - tests/Core
         - tests/WordPress
+    # The shared test of the update notice, the same in every Yoolab plugin: written for Pest, whose closures PHPStan cannot follow.
+    excludePaths:
+        - tests/WordPress/UpdatesTest.php
     stubFiles:
         - stubs/yootheme.php
         - stubs/joomla.php
