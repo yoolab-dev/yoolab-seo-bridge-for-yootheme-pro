@@ -177,7 +177,7 @@ installer stops with a message, so nothing breaks half-way.
 
 - **PHP 8.3 or newer is required** (was 8.1): PHP 8.1 is end-of-life and 8.2 ends on
   2026-12-31. Declared in the WordPress header, the Joomla install script and `composer.json`.
-- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+- **Author:** now stated in the WordPress plugin header and the
   Joomla manifest, which showed no author before.
 - **Dev stubs wording and licence label:** `dev/stubs/` (PHPStan only, never shipped) is now
   described as hand-written declarations under the MIT licence, instead of signatures copied
