@@ -7,6 +7,7 @@ namespace Joomla\Plugin\System\SeoBridge\Extension;
 defined('_JEXEC') or die;
 
 use DateTimeZone;
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Document\HtmlDocument;
@@ -78,6 +79,7 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
     /** @var list<array<string, mixed>> typed nodes queued for this request */
     private array $typed = [];
 
+    /** @return array<string, array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         return [
@@ -199,6 +201,15 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
         }
     }
 
+    /** The page being built; null when the request answers with something else than an HTML page. */
+    private function htmlDocument(): ?HtmlDocument
+    {
+        $app = $this->getApplication();
+        $document = $app instanceof CMSApplication ? $app->getDocument() : null;
+
+        return $document instanceof HtmlDocument ? $document : null;
+    }
+
     /**
      * Builds the typed nodes and queues them as the bridge's own JSON-LD script. If the core
      * schema.org plugin runs, onSchemaBeforeCompileHead merges them into its graph and disables
@@ -207,9 +218,9 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
     private function queueTypedNodes(): void
     {
         $app = $this->getApplication();
-        $document = $app?->getDocument();
+        $document = $this->htmlDocument();
 
-        if ($app === null || !$document instanceof HtmlDocument) {
+        if ($app === null || $document === null) {
             return;
         }
 
@@ -266,7 +277,14 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
      */
     private function removeCoreSchema(): void
     {
-        $dispatcher = $this->getDispatcher();
+        $app = $this->getApplication();
+
+        if (!$app instanceof CMSApplication) {
+            return;
+        }
+
+        // The application's dispatcher is the one Joomla registers plugins with; CMSPlugin's own access to it goes away in 7.0.
+        $dispatcher = $app->getDispatcher();
 
         foreach ($dispatcher->getListeners('onBeforeCompileHead') as $listener) {
             if (is_array($listener) && is_object($listener[0]) && is_a($listener[0], self::CORE_SCHEMA_PLUGIN)) {
@@ -299,11 +317,9 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
 
         if ($this->typed !== []) {
             $graph = TypedNodes::merge($graph, $this->typed);
-            $document = $this->getApplication()?->getDocument();
+            $document = $this->htmlDocument();
 
-            if ($document instanceof HtmlDocument) {
-                $document->getWebAssetManager()->disableAsset('script', self::TYPED_ASSET);
-            }
+            $document?->getWebAssetManager()->disableAsset('script', self::TYPED_ASSET);
         }
 
         $schema->set('@graph', $graph);
@@ -349,7 +365,7 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
             return null;
         }
 
-        $active = $app->getMenu()?->getActive();
+        $active = $app->getMenu()->getActive();
         $pageTitle = $active?->getParams()->get('page_title', '');
         $input = $app->getInput();
 
@@ -379,9 +395,9 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
     private function writeHead(PageSeoData $data): void
     {
         $app = $this->getApplication();
-        $document = $app?->getDocument();
+        $document = $this->htmlDocument();
 
-        if ($app === null || !$document instanceof HtmlDocument) {
+        if ($app === null || $document === null) {
             return;
         }
 
@@ -397,7 +413,7 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
         }
 
         if ($data->description !== '') {
-            $current = $document->getDescription() ?? '';
+            $current = JoomlaHead::text($document->getDescription());
 
             // A Meta Description typed for this page stays; social previews follow it.
             if (JoomlaHead::ownDescription($current, $this->siteDescription($app))) {

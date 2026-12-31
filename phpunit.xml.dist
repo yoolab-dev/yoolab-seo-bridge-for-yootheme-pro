@@ -17,6 +17,7 @@
         <!-- Pure PHP: no WordPress, no Joomla, no YOOtheme. -->
         <testsuite name="Unit">
             <directory>tests/Core</directory>
+            <directory>tests/Joomla</directory>
             <directory>tests/WordPress</directory>
         </testsuite>
     </testsuites>

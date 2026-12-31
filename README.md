@@ -88,7 +88,7 @@ first; the bridge turns itself back on.
 | `wordpress/` | WordPress plugin adapter (Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, standalone) |
 | `joomla/plg_system_seobridge/` | Joomla system plugin adapter (standalone head + core schema.org graph) |
 | `bin/build.sh` | builds the reproducible release zips, their update files and SBOMs, and `SHA256SUMS` into `dist/` |
-| `stubs/` | PHPStan stubs for the YOOtheme, Joomla and SEO plugin symbols the bridge calls |
+| `stubs/` | PHPStan stubs, written by hand, for the YOOtheme and SEO plugin symbols the bridge calls. WordPress and Joomla are read from their own code: the stubs generated from WordPress, and both Joomla lines (`bin/joomla-source.sh` fetches them, one run per line) |
 | `tests/Core/`, `tests/WordPress/` | PHPUnit tests |
 | `tests/e2e/` | the plugin on real sites: every SEO plugin, the builder in three browsers, faults, upgrades |
 

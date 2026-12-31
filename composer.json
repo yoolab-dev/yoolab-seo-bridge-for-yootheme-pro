@@ -32,7 +32,11 @@
     "scripts": {
         "lint": "taskset -c 0-7 pint --test",
         "fix": "taskset -c 0-7 pint",
-        "analyse": "taskset -c 0-7 phpstan analyse --no-progress --memory-limit=1G",
+        "analyse": [
+            "bin/joomla-source.sh",
+            "taskset -c 0-7 phpstan analyse --no-progress --memory-limit=1G",
+            "taskset -c 0-7 phpstan analyse --no-progress --memory-limit=1G --configuration=phpstan.joomla5.neon"
+        ],
         "test": "taskset -c 0-7 pest --testsuite=Unit",
         "check": [
             "@lint",

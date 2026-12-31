@@ -9,6 +9,13 @@ use SeoBridge\Core\JoomlaHead;
 
 final class JoomlaHeadTest extends TestCase
 {
+    public function testAValueJoomlaNeverSetIsAnEmptyText(): void
+    {
+        self::assertSame('Written on the article.', JoomlaHead::text('Written on the article.'));
+        self::assertSame('', JoomlaHead::text(null));
+        self::assertSame('', JoomlaHead::text(false));
+    }
+
     public function testDescriptionTypedForThePageWins(): void
     {
         self::assertTrue(JoomlaHead::ownDescription('Written on the article.', 'Site description.'));

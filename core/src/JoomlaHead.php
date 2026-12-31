@@ -11,6 +11,14 @@ namespace SeoBridge\Core;
 final class JoomlaHead
 {
     /**
+     * Joomla promises a string for the document's description, and hands over null when a page set none.
+     */
+    public static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    /**
      * Joomla starts every page with a site-wide Meta Description (the content language's one, else
      * the global one) and replaces it with the article's, category's or menu item's own one when
      * set. Anything else than that default was therefore typed for this page.
