@@ -74,6 +74,10 @@ Versions up to 0.5.0 used the folder `seo-bridge-for-yootheme-pro`, so WordPress
 
 == Changelog ==
 
+= 0.8.1 =
+* This version needs WordPress 7.2 or newer. A site below it keeps the version it has and gets no more updates of this plugin until WordPress is updated.
+* Fixed: the select fields of the Schema element have a name for a screen reader in YOOtheme's editor.
+
 = 0.8.0 =
 * This version needs PHP 8.4 and WordPress 6.7 or newer.
 * Changed: a fault in the plugin never takes a page down. The page keeps what your SEO plugin prints, and the dashboard says so.

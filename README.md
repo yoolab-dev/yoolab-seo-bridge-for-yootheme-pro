@@ -6,7 +6,7 @@ as title, description and social image. It does **not** replace your SEO plugin.
 
 **Website:** [yoolab.dev/plugins/seo-bridge](https://yoolab.dev/plugins/seo-bridge/) · **Guide:** [yoolab.dev/docs/seo-bridge](https://yoolab.dev/docs/seo-bridge/)
 
-**Status:** 0.8.0. It has been tested on WordPress 7.2
+**Status:** 0.8.1. It has been tested on WordPress 7.2
 (Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4.12 and 6.2.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
 The log of every step is in [docs/spike-phase0.md](docs/spike-phase0.md); the changes are in
 [CHANGELOG.md](CHANGELOG.md).
@@ -104,14 +104,14 @@ first; the bridge turns itself back on.
 composer install
 composer check               # Pint, PHPStan (level max, PHP 8.4 syntax, against both Joomla lines), Pest
 composer mutate              # small faults in the code, one at a time: the unit tests must notice (about 45 seconds)
-bin/build.sh all 0.8.0       # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
+bin/build.sh all 0.8.1       # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
                              # release; reproducible: same commit, same bytes
 pre-commit install           # gitleaks before every commit
 tests/e2e/lab/setup.sh       # once: WordPress, Joomla 6 and Joomla 5.4 on PHP 8.4, and WordPress and Joomla 6 on the newest
                              # PHP, with YOOtheme Pro (commercial, so never in CI)
 tests/e2e/run.sh             # over HTTP, with every SEO plugin and in the builder; BROWSER=firefox: another browser
 python3 tests/e2e/faults.py all     # the plugin broken in every way (or one site: wordpress, joomla, joomla54…)
-VERSION=0.8.0 tests/e2e/upgrade.sh  # over the last release, then an update offered and installed by the CMS
+VERSION=0.8.1 tests/e2e/upgrade.sh  # over the last release, then an update offered and installed by the CMS
 ```
 
 A deprecation, a notice or a warning of PHP that names the plugin fails the unit tests and the checks on the sites with the
