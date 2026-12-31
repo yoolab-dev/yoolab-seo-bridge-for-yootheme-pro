@@ -31,11 +31,13 @@ wp_tested="7.2" # newest WordPress the release was tested on
 severity=0      # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
 # File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
 # same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
-# running the previous version after an update. A tree with uncommitted changes uses "now".
+# running the previous version after an update. A tree with uncommitted changes uses "now", and says so: such a
+# build does not repeat, so it is no release.
 if epoch="$(git -C "$root" log -1 --format=%ct 2>/dev/null)" && [[ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]]; then
     :
 else
     epoch="$(date -u +%s)"
+    [[ -n "${SOURCE_DATE_EPOCH:-}" ]] || echo 'build: the tree has uncommitted or untracked files, so file times are "now" and the checksums will not repeat' >&2
 fi
 epoch="${SOURCE_DATE_EPOCH:-$epoch}"
 date="$(date -u -d "@$epoch" +%Y-%m-%d)"
