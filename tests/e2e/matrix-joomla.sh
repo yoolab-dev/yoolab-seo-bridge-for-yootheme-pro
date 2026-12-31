@@ -14,14 +14,15 @@
 #      item linking to that tag wins.
 # The plugin must be installed (run.sh does it).
 #
-# Usage: tests/e2e/matrix-joomla.sh [joomla|joomla54]
+# Usage: tests/e2e/matrix-joomla.sh [joomla|joomla54|joomla-php85]
 set -euo pipefail
 
 target="${1:-joomla}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 e2e="$root/tests/e2e"
 container="$("$e2e/lab/compose.sh" ps -q "$target")"
-site="http://localhost:$([[ "$target" == joomla ]] && echo 8951 || echo 8952)"
+declare -A ports=([joomla]=8951 [joomla54]=8952 [joomla-php85]=8954)
+site="http://localhost:${ports[$target]}"
 base="$site/index.php?option=com_content&view=article&catid=2"
 rc=0
 

@@ -21,14 +21,15 @@
 # Leaves the lab with no SEO plugin active.
 #
 # Usage: tests/e2e/matrix-wordpress.sh [rankmath|yoast|aioseo|seopress|tsf|standalone ...]   (default: all)
-#   The plugin must be installed (run.sh does it); the lab's content comes from fixtures/content.php.
+#   TARGET=wordpress-php86: the lab's other WordPress. The plugin must be installed (run.sh does it); the lab's content comes from fixtures/content.php.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 e2e="$root/tests/e2e"
 hosts=("$@")
 ((${#hosts[@]})) || hosts=(rankmath yoast aioseo seopress tsf standalone)
-site=http://localhost:8950
+target="${TARGET:-wordpress}"
+site="http://localhost:$([[ "$target" == wordpress ]] && echo 8950 || echo 8953)"
 url="$site/static-test-post-14/"
 page_url="$site/seo-bridge-page/"
 plain_url="$site/sample-page/" # no builder layout: theme templates and breadcrumbs
@@ -45,7 +46,7 @@ wp() {
 	err="$(mktemp)"
 	# 512M: two SEO plugins load at once during a switch and
 	# WP-CLI's default 128M runs out.
-	out="$("$e2e/lab/compose.sh" exec -T wp-cli php -d memory_limit=512M /usr/local/bin/wp "$@" 2>"$err")" || rc=$?
+	out="$("$e2e/lab/compose.sh" exec -T "wp-cli${target#wordpress}" php -d memory_limit=512M /usr/local/bin/wp "$@" 2>"$err")" || rc=$?
 	if ((rc != 0)); then
 		echo "event=seo_bridge.matrix_error rc=$rc cmd='wp $1 $2' stderr='$(grep -v '^Warning' "$err" | tail -n 1)'" >&2
 	fi

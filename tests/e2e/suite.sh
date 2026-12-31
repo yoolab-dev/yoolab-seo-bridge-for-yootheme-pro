@@ -1,11 +1,11 @@
 # shellcheck shell=bash disable=SC2034,SC2016
-# Shared by the suites run.sh starts: one site of the lab (TARGET: wordpress, joomla or joomla54), one browser.
+# Shared by the suites run.sh starts: one site of the lab (TARGET, a name of all_sites), one browser.
 # Browser steps go through `run-code`, the one command that playwright-cli and its Firefox/WebKit stand-in both have
 # (PLAYWRIGHT_CLI: another program with the same commands).
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 TARGET="${TARGET:-wordpress}"
-PLATFORM="$([[ "$TARGET" == wordpress ]] && echo wordpress || echo joomla)"
+PLATFORM="$(cms "$TARGET")"
 BROWSER="${BROWSER:-chrome}"
 PASS=yootheme-local-123
 HERE="$here"
@@ -14,7 +14,7 @@ CLI="${PLAYWRIGHT_CLI:-playwright-cli}"
 ENVS=() # for wp: -e "NAME=value"
 fail=0
 
-wp() { compose exec -T "${ENVS[@]}" wp-cli wp --user=admin "$@" 2>/dev/null; }
+wp() { compose exec -T "${ENVS[@]}" "wp-cli${TARGET#wordpress}" wp --user=admin "$@" 2>/dev/null; }
 joomla() { compose exec -T -u www-data "$TARGET" php cli/joomla.php "$@" 2>&1; }
 db() { sql "$TARGET" "$1"; }
 php_file() { compose exec -T "$TARGET" php "$@"; } # a script inside the container
@@ -41,7 +41,22 @@ quote() { jq -Rsr 'rtrimstr("\n") | @json' <<<"$1"; }
 code() { # <session> <body of an async function with page>: prints the result as JSON
   (cd "$root" && timeout 90 "$CLI" -s="$1" --raw run-code "async page => { $2 }" 2>/dev/null)
 }
-browser_open() { (cd "$root" && "$CLI" -s="$1" open about:blank >/dev/null 2>&1) || true; }
+# Chrome gives up every request that still waits for a connection (net::ERR_NETWORK_CHANGED) when a network address appears or
+# disappears on this machine, and one does whenever any Docker container starts or stops. A page that lost a file of the lab
+# this way proves nothing, pass or fail: that run is void and run.sh repeats it. No other failure is repeated.
+browser_open() {
+  (cd "$root" && "$CLI" -s="$1" open about:blank >/dev/null 2>&1) || true
+  code "$1" 'const context = page.context(); context.lost = [];
+    context.on("requestfailed", (request) => { if (request.failure()?.errorText === "net::ERR_NETWORK_CHANGED" && request.url().startsWith("http://localhost:")) context.lost.push(request.url()); });' >/dev/null ||
+    { echo "FAIL $1: the browser does not start"; exit 1; }
+}
+end() { # <session>: ends the suite: 0 passed, 1 failed, 75 void
+  local lost
+  lost="$(code "$1" 'const lost = page.context().lost; return `${lost.length} ${lost[0] ?? ""}`;' | jq -r .)" || lost=""
+  [[ -n "$lost" ]] || { echo "FAIL $1: the browser is gone"; exit 1; }
+  [[ "$lost" == "0 "* ]] || { echo "void: Chrome dropped ${lost%% *} requests, the first ${lost#* }"; exit 75; }
+  exit "$fail"
+}
 browser_close() { (cd "$root" && "$CLI" -s="$1" close >/dev/null 2>&1) || true; }
 step() { # <session> <goto|fill|click|check|press|hover> <address, selector or key> [text]
   local what
@@ -64,23 +79,19 @@ eval_in() { # <session> <expression or function>: the value, strings without quo
 wait_for() { # <session> <expression that becomes true> [seconds]
   code "$1" "await page.waitForFunction($(quote "$2"), null, {timeout: ${3:-30}000});" >/dev/null || true
 }
-sign_in() { # <session> <user> <password>; a second try, because the login page moves the focus while it loads
-  local try
-  for try in 1 2; do
-    step "$1" goto "$LOGIN"
-    if [[ "$PLATFORM" == joomla ]]; then
-      step "$1" fill '#mod-login-username' "$2"; step "$1" fill '#mod-login-password' "$3"; step "$1" click '#btn-login-submit'
-    else
-      step "$1" fill '#user_login' "$2"; step "$1" fill '#user_pass' "$3"; step "$1" click '#wp-submit'
-    fi
-    sleep 2
-    [[ "$(eval_in "$1" '!document.querySelector("#user_login, #mod-login-username")')" != true ]] || return 0
-    echo "suite: login try $try failed" >&2
-  done
-}
-open_customizer() { # <session>
-  step "$1" goto "$CUSTOMIZER"
-  wait_for "$1" 'typeof window.yootheme?.http === "function"'
-  [[ "$(eval_in "$1" 'typeof window.yootheme?.http')" == function ]] || { echo "FAIL $1: the customizer did not open"; exit 1; }
-  sleep 1
+sign_in() { # <session> <user> <password>
+  local user='#user_login' password='#user_pass' button='#wp-submit'
+  [[ "$PLATFORM" == wordpress ]] || { user='#mod-login-username' password='#mod-login-password' button='#btn-login-submit'; }
+  # WordPress puts the focus into the user field 200 ms after its login page was read. A fill that is under way at that
+  # moment types into that field, and the form, with an empty password, is not sent. So: fill until both fields hold their
+  # text. Then wait for a page without the form: after a redirect "load" can still mean the old page in WebKit.
+  code "$1" "
+    await page.goto($(quote "$LOGIN"), {timeout: 60000});
+    for (let filled = false, tries = 0; !filled && tries < 5; tries++) {
+      await page.fill($(quote "$user"), $(quote "$2")); await page.fill($(quote "$password"), $(quote "$3"));
+      filled = await page.evaluate(([user, name, password, text]) => document.querySelector(user).value === name && document.querySelector(password).value === text, [$(quote "$user"), $(quote "$2"), $(quote "$password"), $(quote "$3")]);
+    }
+    await page.click($(quote "$button"));
+    await page.waitForFunction((button) => !document.querySelector(button) && document.readyState !== 'loading', $(quote "$button"));" >/dev/null ||
+    echo "FAIL $1: $2 is not signed in"
 }

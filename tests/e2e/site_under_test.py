@@ -17,12 +17,13 @@ import yt  # noqa: E402
 
 HERE = Path(__file__).parent
 TARGET = sys.argv[1]
-JOOMLA = TARGET != "wordpress"
+JOOMLA = not TARGET.startswith("wordpress")
 VERSION = os.environ.get("VERSION", "0.0.0-dev")
 SLUG = "yoolab-seo-bridge-for-yootheme-pro"
 PLUGIN = "plugins/system/seobridge" if JOOMLA else f"wp-content/plugins/{SLUG}"
 ENTRY = "src/Extension/SeoBridge.php"
-DATABASE = {"wordpress": "wordpress", "joomla": "joomla6", "joomla54": "joomla54"}[TARGET]
+PORT, DATABASE = {"wordpress": (8950, "wordpress"), "joomla": (8951, "joomla6"), "joomla54": (8952, "joomla54"),
+                  "wordpress-php86": (8953, "wordpress86"), "joomla-php85": (8954, "joomla85")}[TARGET]
 passed = failed = 0
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so that a stopped run cleans up and repairs the site too
 
@@ -62,7 +63,7 @@ def shell(script, *args):
 
 
 def wp(*args):
-    return inside("wp", *args, service="wp-cli")
+    return inside("wp", *args, service="wp-cli" + TARGET.removeprefix("wordpress"))
 
 
 def database(statement):
@@ -145,7 +146,7 @@ def install():
         inside("php", "cli/joomla.php", "extension:install", "--path=tmp/seobridge.zip", "-n", user="www-data")
         database("UPDATE #__extensions SET enabled = 1 WHERE element = 'seobridge' AND folder = 'system'")  # Joomla installs plugins switched off
     else:
-        run("cp", str(package), "wordpress:/var/www/html/seobridge.zip")
+        run("cp", str(package), f"{TARGET}:/var/www/html/seobridge.zip")
         wp("plugin", "install", "/var/www/html/seobridge.zip", "--force", "--activate", "--skip-plugins")  # also over a copy that ends every request
 
 
@@ -202,7 +203,8 @@ def visitor():
     return session
 
 
-Session = {"wordpress": yt.Session, "joomla": yt.JoomlaSession, "joomla54": yt.Joomla54Session}[TARGET]
+Session = yt.JoomlaSession if JOOMLA else yt.Session
+yt.Session.BASE = f"http://localhost:{PORT}"
 PREFIX = shell("php -r 'include \"configuration.php\"; echo (new JConfig)->dbprefix;'").strip() if JOOMLA else "wp_"
 if JOOMLA:
     yt.STYLE = int(database("SELECT id FROM #__template_styles WHERE template = 'yootheme' AND client_id = 0 ORDER BY home DESC, id LIMIT 1")[0][0])

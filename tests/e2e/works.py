@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the installed plugin do its work? For upgrade.sh, which installs it and compares versions.
 
-Usage: python3 tests/e2e/works.py <wordpress|joomla|joomla54> <prepare|on|off|kept>
+Usage: python3 tests/e2e/works.py <site> <prepare|on|off|kept>
   prepare: a page with an SEO and a Schema element, once · on: its head has their values, and what the builder saves in them
   off: the page goes on without them · kept: prints what an update must not change (the page with its elements)
 """

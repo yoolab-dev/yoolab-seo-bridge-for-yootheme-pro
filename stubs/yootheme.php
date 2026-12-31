@@ -63,6 +63,12 @@ namespace YOOtheme {
         public function get(string $index, mixed $default = null): mixed;
     }
 
+    interface Translator
+    {
+        /** @param array<string, string> $parameters */
+        public function trans(string $id, array $parameters = [], ?string $locale = null): string;
+    }
+
     class Url
     {
         /** @param array<string, mixed> $parameters */
@@ -80,6 +86,8 @@ namespace YOOtheme {
 
     class Event
     {
+        public static function on(string $event, callable $listener, int $priority = 0): void {}
+
         public static function emit(string $event, mixed ...$arguments): mixed
         {
             return null;

@@ -2,7 +2,7 @@
 """SEO Bridge on one of the lab's Joomla sites, over HTTP: the address of a picture chosen in Joomla's media field, what an
 unpublished article answers, and the help tabs.
 
-Usage: python3 tests/e2e/joomla.py <joomla|joomla54>   (run.sh installs the plugin and runs matrix-joomla.sh first)
+Usage: python3 tests/e2e/joomla.py <joomla|joomla54|joomla-php85>   (run.sh installs the plugin and runs matrix-joomla.sh first)
 """
 
 import re

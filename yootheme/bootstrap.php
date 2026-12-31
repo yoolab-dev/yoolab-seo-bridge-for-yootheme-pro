@@ -13,8 +13,11 @@ defined('_JEXEC') || defined('ABSPATH') || exit;
 
 use SeoBridge\Core\Guard;
 use SeoBridge\Core\Schema\ThemeSchema;
+use SeoBridge\Core\SelectNames;
 use YOOtheme\Builder;
+use YOOtheme\Event;
 use YOOtheme\Metadata;
+use YOOtheme\Translator;
 use YOOtheme\View;
 
 use function YOOtheme\app;
@@ -24,6 +27,13 @@ return [
         Builder::class => function (Builder $builder): void {
             $builder->addType('seo_bridge', __DIR__ . '/elements/seo_bridge/element.php');
             $builder->addType('seo_schema', __DIR__ . '/elements/seo_schema/element.php');
+
+            // Only when the element types are sent to the editor, which is after YOOtheme loaded the administrator's language.
+            Event::on('builder.type', static fn(array $type): array => Guard::run(
+                'element types',
+                static fn(): array => SelectNames::add($type, static fn(string $text): string => app(Translator::class)->trans($text)),
+                $type,
+            ));
         },
 
         View::class => function (View $view): void {

@@ -3,7 +3,7 @@
 halfway does, and some of its functions throw. Every time: visitors get the page, at worst with the head the CMS or the SEO
 plugin makes; pages can be saved and keep their SEO and Schema elements. All of it is undone again, also when the script stops.
 
-Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54|all>   (all: at the same time)
+Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54|wordpress-php86|joomla-php85|all>   (all: at the same time)
   Installs dist/'s zip of VERSION (default 0.0.0-dev) first.
 """
 
@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 if sys.argv[1:2] == ["all"]:
-    sites = [subprocess.Popen([sys.executable, __file__, target, *sys.argv[2:]]) for target in ("wordpress", "joomla", "joomla54")]
+    sites = [subprocess.Popen([sys.executable, __file__, target, *sys.argv[2:]]) for target in ("wordpress", "joomla", "joomla54", "wordpress-php86", "joomla-php85")]
     signal.signal(signal.SIGTERM, lambda *_: [one.terminate() for one in sites])
     sys.exit(max(abs(one.wait()) for one in sites))
 
@@ -64,8 +64,8 @@ def look(name, locked=False, head=True, schema=True, logged=True, screen=True):
         check(f"{name}: the log names it", '"event":"failed"' in log or "event=seo_bridge." in log, log[-300:])
     else:
         check(f"{name}: nothing failed", '"failed"' not in log and "event=seo_bridge." not in log, re.findall('.*(?:"failed"|seo_bridge\\.).*', log)[:2])
-    fatal = [line for line in re.findall("PHP (?:Fatal|Parse|Warning|Deprecated).*", log) if re.search("seo-?bridge", line, re.I)]
-    check(f"{name}: no fatal error or warning", not fatal, fatal[:1])
+    fatal = [line for line in re.findall("PHP (?:Fatal|Parse|Recoverable|Warning|Deprecated|Notice).*", log) if re.search("seo-?bridge", line, re.I)]
+    check(f"{name}: PHP reports nothing about the plugin", not fatal, fatal[:1])
 
 
 site.install()
