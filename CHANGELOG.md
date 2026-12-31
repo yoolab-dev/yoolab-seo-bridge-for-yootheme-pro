@@ -18,6 +18,15 @@ All notable changes to this project are documented here. The format follows
   deprecated; for Joomla it was checked against signatures written by hand. The Joomla plugin no longer uses the parts
   of Joomla's plugin class that go away in Joomla 7. Nothing changes on your site.
 - Development: a deprecation or a notice now fails the unit tests on every PHP, and CI also runs them on the newest one.
+  `composer mutate` puts some 2,100 small faults into the core, the update notice and the WordPress adapter, one at a time,
+  and fails when the tests notice fewer than 77 % of them; new tests ask for the head of a page with a password and of a
+  private, draft, pending or scheduled one. The browser checks run on two more sites on the newest PHP and compare the page
+  with and without the plugin.
+
+### Fixed
+
+- **The select fields of the Schema element have a name for a screen reader** in YOOtheme's editor (*Type*, *Status*,
+  *Attendance*, *Availability* and the others). A screen reader said "combo box" only.
 
 ## [0.8.0] - 2026-12-30
 
