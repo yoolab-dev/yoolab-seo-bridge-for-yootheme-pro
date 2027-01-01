@@ -94,4 +94,33 @@ final class LayoutUsageTest extends TestCase
         self::assertSame([], LayoutUsage::templates(null));
         self::assertTrue(LayoutUsage::isEmpty(LayoutUsage::summarize(['type' => 'layout', 'children' => 'x'])));
     }
+
+    /** What a stored layout may hold instead of a value: nothing, spaces, or a source without a field. */
+    public function testEmptyValuesAreNotSet(): void
+    {
+        $usage = LayoutUsage::summarize(self::layout([
+            ['type' => 'seo_bridge', 'props' => ['seo_title' => ' ', 'seo_description' => '', 'seo_image' => 'a.jpg'], 'source' => ['props' => ['seo_title' => ['name' => ''], 'seo_description' => ['filters' => []]]]],
+            ['type' => 'seo_schema', 'props' => ['schema_type' => '']],
+        ]));
+
+        self::assertSame(['seo_image' => 'static'], $usage['fields']);
+        self::assertSame(['Event'], $usage['schema_types']);
+        self::assertTrue(LayoutUsage::isEmpty([]));
+    }
+
+    /** Everything the administration screens print about a template, and nothing after a broken entry is lost. */
+    public function testATemplateIsDescribedInFull(): void
+    {
+        $layout = self::layout([['type' => 'seo_schema']]);
+        $usage = ['seo_bridge' => 0, 'seo_schema' => 1, 'fields' => [], 'schema_types' => ['Event']];
+
+        self::assertSame([
+            ['id' => '7', 'name' => '7', 'type' => '', 'disabled' => false, 'conditions' => false, 'usage' => $usage],
+            ['id' => 'b', 'name' => 'Blog', 'type' => 'archive-post', 'disabled' => false, 'conditions' => true, 'usage' => $usage],
+        ], LayoutUsage::templates([
+            'broken' => ['type' => 'single-post'],
+            7 => ['layout' => $layout, 'query' => ['childs' => false]],
+            'b' => ['layout' => $layout, 'name' => 'Blog', 'type' => 'archive-post', 'query' => ['childs' => true]],
+        ]));
+    }
 }

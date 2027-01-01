@@ -14,15 +14,16 @@
 #      item linking to that tag wins.
 # The plugin must be installed (run.sh does it).
 #
-# Usage: tests/e2e/matrix-joomla.sh [joomla|joomla54]
+# Usage: tests/e2e/matrix-joomla.sh [joomla|joomla54|joomla-php85]
 set -euo pipefail
 
 target="${1:-joomla}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 e2e="$root/tests/e2e"
 container="$("$e2e/lab/compose.sh" ps -q "$target")"
-site="http://localhost:$([[ "$target" == joomla ]] && echo 8951 || echo 8952)"
-base="$site/index.php?option=com_content&view=article&catid=2"
+# shellcheck source=tests/e2e/lib.sh
+site="$(source "$e2e/lib.sh" && echo "${base[$target]}")"
+article="$site/index.php?option=com_content&view=article&catid=2"
 rc=0
 
 fixture() {
@@ -33,9 +34,9 @@ fixture() {
 template_id="$(fixture setup-joomla.php)"
 layout_id="$(fixture setup-joomla-layout.php)"
 
-"$e2e/check_head.py" joomla-template "$base&id=${template_id#article=}" "Bridge: " "Spike teaser" \
+"$e2e/check_head.py" joomla-template "$article&id=${template_id#article=}" "Bridge: " "Spike teaser" \
 	"Bridge: SEO Bridge spike article" "joomla_black.png" || rc=1
-"$e2e/check_head.py" joomla-page-layout "$base&id=${layout_id#article=}" "Layout: " "Static article description" \
+"$e2e/check_head.py" joomla-page-layout "$article&id=${layout_id#article=}" "Layout: " "Static article description" \
 	"Layout: SEO Bridge layout article" "maple.jpg" || rc=1
 
 schema() {
@@ -76,7 +77,7 @@ metadesc() {
 # A Meta Description typed on the article wins over the element (head and og:description); the
 # element's title still applies.
 metadesc "${template_id#article=}" "Description written by hand."
-"$e2e/check_head.py" joomla-own-description "$base&id=${template_id#article=}" "Bridge: " "Description written by hand." \
+"$e2e/check_head.py" joomla-own-description "$article&id=${template_id#article=}" "Bridge: " "Description written by hand." \
 	"Bridge: SEO Bridge spike article" "joomla_black.png" || rc=1
 metadesc "${template_id#article=}" ""
 
@@ -88,7 +89,7 @@ tag_fixture() {
 trap 'tag_fixture off >/dev/null; metadesc "${template_id#article=}" ""' EXIT
 tag_url="$site/index.php?option=com_tags&view=tag&id[0]="
 tag="$(tag_fixture on)"
-"$e2e/check_head.py" joomla-language-description "$base&id=${template_id#article=}" "Bridge: " "Spike teaser" \
+"$e2e/check_head.py" joomla-language-description "$article&id=${template_id#article=}" "Bridge: " "Spike teaser" \
 	"Bridge: SEO Bridge spike article" "joomla_black.png" || rc=1
 "$e2e/check_head.py" joomla-tag "$tag_url${tag#tag=}" "Tag element title" \
 	"Tag element description" "" "joomla_black.png" || rc=1
@@ -101,13 +102,13 @@ tag_fixture off >/dev/null
 full_image "${template_id#article=}" ""
 # The template holds a builder Breadcrumbs element; Joomla core prints no BreadcrumbList, so the
 # element's RDFa one is kept (exactly one).
-schema joomla-template-schema "$base&id=${template_id#article=}" joomla_black.png joomla_black.png 1
+schema joomla-template-schema "$article&id=${template_id#article=}" joomla_black.png joomla_black.png 1
 # Schema element (Event, name bound to the article title), merged into the core graph.
-schema joomla-event "$base&id=${template_id#article=}" - - --event "SEO Bridge spike article" --product "Bridge test mug" --business "Bridge test bakery" --video "Bridge test video"
-schema joomla-page-layout-schema "$base&id=${layout_id#article=}" maple.jpg maple.jpg
+schema joomla-event "$article&id=${template_id#article=}" - - --event "SEO Bridge spike article" --product "Bridge test mug" --business "Bridge test bakery" --video "Bridge test video"
+schema joomla-page-layout-schema "$article&id=${layout_id#article=}" maple.jpg maple.jpg
 
 full_image "${template_id#article=}" "images/headers/raindrops.jpg"
-schema joomla-article-image-wins "$base&id=${template_id#article=}" joomla_black.png raindrops.jpg
+schema joomla-article-image-wins "$article&id=${template_id#article=}" joomla_black.png raindrops.jpg
 full_image "${template_id#article=}" ""
 
 # Core schema.org plugin off: nobody builds a graph, so the bridge prints the Event itself.
@@ -123,13 +124,13 @@ schemaorg_plugin() {
 }
 trap 'schemaorg_plugin 1; metadesc "${template_id#article=}" ""' EXIT
 schemaorg_plugin 0
-schema joomla-event-standalone "$base&id=${template_id#article=}" - - --event "SEO Bridge spike article" --product "Bridge test mug" --business "Bridge test bakery" --video "Bridge test video"
+schema joomla-event-standalone "$article&id=${template_id#article=}" - - --event "SEO Bridge spike article" --product "Bridge test mug" --business "Bridge test bakery" --video "Bridge test video"
 schemaorg_plugin 1
 
 fixture setup-joomla.php no-schema >/dev/null
-"$e2e/check_head.py" joomla-no-schema "$base&id=${template_id#article=}" "Bridge: " "Spike teaser" \
+"$e2e/check_head.py" joomla-no-schema "$article&id=${template_id#article=}" "Bridge: " "Spike teaser" \
 	"Bridge: SEO Bridge spike article" "joomla_black.png" || rc=1
-"$e2e/check_schema.py" joomla-no-schema-json-ld "$base&id=${template_id#article=}" absent || rc=1
+"$e2e/check_schema.py" joomla-no-schema-json-ld "$article&id=${template_id#article=}" absent || rc=1
 fixture setup-joomla.php >/dev/null
 
 echo "event=seo_bridge.matrix host=joomla overall_rc=$rc"

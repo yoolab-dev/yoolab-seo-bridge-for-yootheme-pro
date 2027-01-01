@@ -7,6 +7,7 @@ namespace SeoBridge\Tests\Core;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SeoBridge\Core\PageSeoData;
+use SeoBridge\Core\Text;
 
 final class PageSeoDataTest extends TestCase
 {
@@ -110,5 +111,22 @@ final class PageSeoDataTest extends TestCase
         // A page may only want its structured data removed, with no head values.
         self::assertFalse(PageSeoData::fromProps(['seo_no_schema' => true])->isEmpty());
         self::assertTrue(PageSeoData::fromProps(['seo_no_schema' => false])->isEmpty());
+    }
+
+    public function testNothingIsSetByDefault(): void
+    {
+        $data = new PageSeoData();
+
+        self::assertSame(['', '', '', false], [$data->title, $data->description, $data->image, $data->noSchema]);
+        self::assertSame('7', PageSeoData::fromProps(['seo_image' => 7])->image);
+    }
+
+    /** The cut keeps the start of the text and leaves no space before the ellipsis. */
+    public function testTheCutTextKeepsItsStart(): void
+    {
+        self::assertSame('Two…', Text::plain('Two words', 5));
+        self::assertSame('Two w…', Text::plain('Two words', 6));
+        self::assertSame('…', Text::plain('Two words', 1));
+        self::assertSame('Two words', Text::plain('Two words', 9));
     }
 }

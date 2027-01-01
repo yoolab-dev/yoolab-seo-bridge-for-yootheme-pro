@@ -212,4 +212,38 @@ final class EventSchemaTest extends TestCase
 
         return $value;
     }
+
+    public function testNothingFilledInGivesNoNode(): void
+    {
+        self::assertNull(self::node([]));
+        self::assertNull(self::node(array_diff_key(self::minimal(), ['event_name' => 1])));
+        self::assertNull(self::node(['event_attendance' => 'mixed', 'event_online_url' => 'https://example.test/live', 'event_name' => 'Concert', 'event_start' => '2027-01-01']), 'a mixed event needs both places');
+    }
+
+    public function testTheFirstEventHasNoNumber(): void
+    {
+        self::assertSame(self::PAGE . '#event', EventSchema::fromProps(self::minimal(), self::PAGE, new DateTimeZone('UTC'))['@id'] ?? null);
+    }
+
+    public function testAnEventMayEndWhenItStarts(): void
+    {
+        self::assertSame('2027-01-01', self::node(['event_start' => '2027-01-01', 'event_end' => '2027-01-01'] + self::minimal())['endDate'] ?? null);
+    }
+
+    public function testAPlaceWithoutANameHasNoNameAndAStreetIsEnough(): void
+    {
+        self::assertSame(
+            ['@type' => 'Place', 'address' => ['@type' => 'PostalAddress', 'streetAddress' => '1 Main Street']],
+            self::node(['event_name' => 'Concert', 'event_start' => '2027-01-01', 'event_street' => '1 Main Street'])['location'] ?? null,
+        );
+    }
+
+    public function testADescriptionIsCutAt5000Characters(): void
+    {
+        foreach ([5000, 5001] as $typed) {
+            $description = self::node(['event_description' => str_repeat('a', $typed)] + self::minimal())['description'] ?? null;
+            self::assertIsString($description);
+            self::assertSame(5000, mb_strlen($description));
+        }
+    }
 }

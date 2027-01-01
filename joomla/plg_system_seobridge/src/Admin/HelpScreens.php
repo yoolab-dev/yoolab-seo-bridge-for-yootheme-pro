@@ -33,7 +33,12 @@ final class HelpScreens
 
     private const ARTICLE_FORM = 'com_content.article';
 
-    public function __construct(private readonly DatabaseInterface $db) {}
+    private readonly Db $db;
+
+    public function __construct(DatabaseInterface $joomla)
+    {
+        $this->db = new Db($joomla);
+    }
 
     public function prepareForm(Form $form, mixed $data): void
     {
@@ -174,13 +179,13 @@ final class HelpScreens
 
     private function helpLink(): string
     {
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName('extension_id'))
-            ->from($this->db->quoteName('#__extensions'))
-            ->where($this->db->quoteName('type') . " = 'plugin'")
-            ->where($this->db->quoteName('folder') . " = 'system'")
-            ->where($this->db->quoteName('element') . " = 'seobridge'");
-        $id = $this->db->setQuery($query)->loadResult();
+        $query = $this->db->query()
+            ->select($this->db->name('extension_id'))
+            ->from($this->db->name('#__extensions'))
+            ->where($this->db->name('type') . " = 'plugin'")
+            ->where($this->db->name('folder') . " = 'system'")
+            ->where($this->db->name('element') . " = 'seobridge'");
+        $id = $this->db->value($query);
 
         return is_numeric($id) ? sprintf(
             '<p><a href="%s">%s</a></p>',
@@ -192,13 +197,13 @@ final class HelpScreens
     /** YOOtheme keeps its templates in its system plugin's custom_data (key "templates"). */
     private function templates(): mixed
     {
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName('custom_data'))
-            ->from($this->db->quoteName('#__extensions'))
-            ->where($this->db->quoteName('type') . " = 'plugin'")
-            ->where($this->db->quoteName('folder') . " = 'system'")
-            ->where($this->db->quoteName('element') . " = 'yootheme'");
-        $json = $this->db->setQuery($query)->loadResult();
+        $query = $this->db->query()
+            ->select($this->db->name('custom_data'))
+            ->from($this->db->name('#__extensions'))
+            ->where($this->db->name('type') . " = 'plugin'")
+            ->where($this->db->name('folder') . " = 'system'")
+            ->where($this->db->name('element') . " = 'yootheme'");
+        $json = $this->db->value($query);
         $data = is_string($json) && $json !== '' ? json_decode($json, true) : null;
 
         return is_array($data) ? ($data['templates'] ?? null) : null;
@@ -207,14 +212,14 @@ final class HelpScreens
     /** @return ?array{catid: int, language: string, fulltext: string} */
     private function article(int $id): ?array
     {
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName(['catid', 'language', 'fulltext']))
-            ->from($this->db->quoteName('#__content'))
-            ->where($this->db->quoteName('id') . ' = :id')
+        $query = $this->db->query()
+            ->select($this->db->names(['catid', 'language', 'fulltext']))
+            ->from($this->db->name('#__content'))
+            ->where($this->db->name('id') . ' = :id')
             ->bind(':id', $id, ParameterType::INTEGER);
-        $row = $this->db->setQuery($query)->loadAssoc();
+        $row = $this->db->row($query);
 
-        return is_array($row) ? [
+        return $row !== null ? [
             'catid' => is_numeric($row['catid'] ?? null) ? (int) $row['catid'] : 0,
             'language' => is_string($row['language'] ?? null) && $row['language'] !== '' ? $row['language'] : '*',
             'fulltext' => is_string($row['fulltext'] ?? null) ? $row['fulltext'] : '',
@@ -224,14 +229,14 @@ final class HelpScreens
     /** @return list<int> */
     private function tags(int $id): array
     {
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName('tag_id'))
-            ->from($this->db->quoteName('#__contentitem_tag_map'))
-            ->where($this->db->quoteName('type_alias') . " = 'com_content.article'")
-            ->where($this->db->quoteName('content_item_id') . ' = :id')
+        $query = $this->db->query()
+            ->select($this->db->name('tag_id'))
+            ->from($this->db->name('#__contentitem_tag_map'))
+            ->where($this->db->name('type_alias') . " = 'com_content.article'")
+            ->where($this->db->name('content_item_id') . ' = :id')
             ->bind(':id', $id, ParameterType::INTEGER);
 
-        return self::ids($this->db->setQuery($query)->loadColumn());
+        return self::ids($this->db->column($query));
     }
 
     /**
@@ -247,30 +252,30 @@ final class HelpScreens
             return [];
         }
 
-        $query = $this->db->createQuery()
-            ->select('DISTINCT ' . $this->db->quoteName('p.id'))
-            ->from($this->db->quoteName($table, 'n'))
-            ->join('INNER', $this->db->quoteName($table, 'p'), $this->db->quoteName('p.lft') . ' < ' . $this->db->quoteName('n.lft') . ' AND ' . $this->db->quoteName('p.rgt') . ' > ' . $this->db->quoteName('n.rgt'))
-            ->whereIn($this->db->quoteName('n.id'), $ids)
-            ->where($this->db->quoteName('p.parent_id') . ' > 0');
+        $query = $this->db->query()
+            ->select('DISTINCT ' . $this->db->name('p.id'))
+            ->from($this->db->name($table, 'n'))
+            ->join('INNER', $this->db->name($table, 'p'), $this->db->name('p.lft') . ' < ' . $this->db->name('n.lft') . ' AND ' . $this->db->name('p.rgt') . ' > ' . $this->db->name('n.rgt'))
+            ->whereIn($this->db->name('n.id'), $ids)
+            ->where($this->db->name('p.parent_id') . ' > 0');
 
         if ($extension !== null) {
-            $query->where($this->db->quoteName('p.extension') . ' = :extension')
+            $query->where($this->db->name('p.extension') . ' = :extension')
                 ->bind(':extension', $extension);
         }
 
-        return self::ids($this->db->setQuery($query)->loadColumn());
+        return self::ids($this->db->column($query));
     }
 
     /** The site's default language: what an "All languages" article is shown in by default. */
     private function siteLanguage(): string
     {
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName('params'))
-            ->from($this->db->quoteName('#__extensions'))
-            ->where($this->db->quoteName('type') . " = 'component'")
-            ->where($this->db->quoteName('element') . " = 'com_languages'");
-        $json = $this->db->setQuery($query)->loadResult();
+        $query = $this->db->query()
+            ->select($this->db->name('params'))
+            ->from($this->db->name('#__extensions'))
+            ->where($this->db->name('type') . " = 'component'")
+            ->where($this->db->name('element') . " = 'com_languages'");
+        $json = $this->db->value($query);
         $params = is_string($json) ? json_decode($json, true) : null;
 
         return is_array($params) && is_string($params['site'] ?? null) ? $params['site'] : 'en-GB';
@@ -285,17 +290,17 @@ final class HelpScreens
     private function builderArticles(): array
     {
         $like = '%"type":"seo_%';
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName(['id', 'title', 'fulltext']))
-            ->from($this->db->quoteName('#__content'))
-            ->where($this->db->quoteName('fulltext') . ' LIKE :like')
-            ->whereIn($this->db->quoteName('state'), [0, 1])
-            ->order($this->db->quoteName('modified') . ' DESC')
+        $query = $this->db->query()
+            ->select($this->db->names(['id', 'title', 'fulltext']))
+            ->from($this->db->name('#__content'))
+            ->where($this->db->name('fulltext') . ' LIKE :like')
+            ->whereIn($this->db->name('state'), [0, 1])
+            ->order($this->db->name('modified') . ' DESC')
             ->bind(':like', $like)
             ->setLimit(50);
         $articles = [];
 
-        foreach ($this->db->setQuery($query)->loadAssocList() as $row) {
+        foreach ($this->db->rows($query) as $row) {
             $layout = self::ownLayout(is_string($row['fulltext'] ?? null) ? $row['fulltext'] : '');
             $usage = $layout === null ? null : LayoutUsage::summarize($layout);
 
@@ -311,13 +316,13 @@ final class HelpScreens
     /** The default site template style, when it is YOOtheme Pro. */
     private function yoothemeStyle(): int
     {
-        $query = $this->db->createQuery()
-            ->select($this->db->quoteName('id'))
-            ->from($this->db->quoteName('#__template_styles'))
-            ->where($this->db->quoteName('client_id') . ' = 0')
-            ->where($this->db->quoteName('home') . " = '1'")
-            ->where($this->db->quoteName('template') . " = 'yootheme'");
-        $id = $this->db->setQuery($query)->loadResult();
+        $query = $this->db->query()
+            ->select($this->db->name('id'))
+            ->from($this->db->name('#__template_styles'))
+            ->where($this->db->name('client_id') . ' = 0')
+            ->where($this->db->name('home') . " = '1'")
+            ->where($this->db->name('template') . " = 'yootheme'");
+        $id = $this->db->value($query);
 
         return is_numeric($id) ? (int) $id : 0;
     }

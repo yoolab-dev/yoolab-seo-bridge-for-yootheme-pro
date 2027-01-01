@@ -7,7 +7,7 @@
  * Version:           {{VERSION}}
  * Author:            Yoolab
  * Author URI:        https://yoolab.dev
- * Requires at least: 6.7
+ * Requires at least: 7.2
  * Requires PHP:      8.4
  * License:           MIT
  * License URI:       https://opensource.org/license/mit

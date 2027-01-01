@@ -106,4 +106,24 @@ final class TypedNodesTest extends TestCase
 
         self::assertSame([['@type' => 'Event', '@id' => 'e1']], $graph);
     }
+
+    /** The first page node of the graph is the page; a second one (a breadcrumb target) is not. */
+    public function testTheFirstPageNodeIsLinkedAlsoWithSeveralTypes(): void
+    {
+        $merged = TypedNodes::merge([
+            ['@type' => ['WebPage', 'FAQPage'], '@id' => 'https://example.test/#first'],
+            ['@type' => 'WebPage', '@id' => 'https://example.test/#second'],
+        ], [['@type' => 'Event', 'name' => 'Concert']]);
+
+        self::assertSame(['@type' => 'Event', 'name' => 'Concert', 'mainEntityOfPage' => ['@id' => 'https://example.test/#first']], $merged[2]);
+    }
+
+    /** Names are compared without case or spaces around them, and a bare Place counts as a business. */
+    public function testTheSameBusinessIsRecognisedDespiteSpaces(): void
+    {
+        $ours = [['@type' => 'LocalBusiness', 'name' => 'Corner Bakery']];
+
+        self::assertCount(1, TypedNodes::merge([['@type' => 'Place', 'name' => ' CORNER bakery ']], $ours));
+        self::assertCount(2, TypedNodes::merge([['@type' => 'Place', 'name' => ['Corner Bakery']]], $ours));
+    }
 }

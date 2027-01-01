@@ -106,4 +106,54 @@ final class LocalBusinessSchemaTest extends TestCase
 
         self::assertArrayNotHasKey('geo', $node ?? []);
     }
+
+    public function testTheFirstBusinessHasNoNumberAndTheSecondHas(): void
+    {
+        self::assertSame(self::PAGE . '#localbusiness', LocalBusinessSchema::fromProps(self::minimal(), self::PAGE)['@id'] ?? null);
+        self::assertSame(self::PAGE . '#localbusiness-2', LocalBusinessSchema::fromProps(self::minimal(), self::PAGE, 2)['@id'] ?? null);
+    }
+
+    public function testTheWholeAddressIsKept(): void
+    {
+        $address = self::node([
+            'business_name' => 'Corner Bakery',
+            'business_street' => '1 Main Street',
+            'business_postal_code' => '80000-000',
+            'business_region' => 'PR',
+            'business_country' => 'BR',
+        ])['address'] ?? null;
+
+        self::assertSame(['@type' => 'PostalAddress', 'streetAddress' => '1 Main Street', 'postalCode' => '80000-000', 'addressRegion' => 'PR', 'addressCountry' => 'BR'], $address);
+    }
+
+    public function testNoNameOrOnlyACountryGivesNoNode(): void
+    {
+        self::assertNull(self::node(['business_locality' => 'Curitiba']));
+        self::assertNull(self::node(['business_name' => 'Corner Bakery', 'business_country' => 'BR']));
+        self::assertArrayNotHasKey('telephone', self::node(self::minimal()) ?? []);
+    }
+
+    public function testLimitsOfTheTexts(): void
+    {
+        foreach ([5000, 5001] as $typed) {
+            $description = self::node(['business_description' => str_repeat('a', $typed)] + self::minimal())['description'] ?? null;
+            self::assertIsString($description);
+            self::assertSame(5000, mb_strlen($description));
+        }
+
+        // Google ignores a price range of 100 characters or more.
+        self::assertSame(str_repeat('$', 99), self::node(['business_price_range' => str_repeat('$', 99)] + self::minimal())['priceRange'] ?? null);
+        self::assertArrayNotHasKey('priceRange', self::node(['business_price_range' => str_repeat('$', 100)] + self::minimal()) ?? []);
+    }
+
+    public function testCoordinatesUpToThePolesAndTheDateLine(): void
+    {
+        $geo = static fn(mixed $lat, mixed $lng): mixed => self::node(['business_latitude' => $lat, 'business_longitude' => $lng] + self::minimal())['geo'] ?? null;
+
+        self::assertSame(['@type' => 'GeoCoordinates', 'latitude' => 90.0, 'longitude' => -180.0], $geo('90.00000', ' -180,00000 '));
+        self::assertSame(['@type' => 'GeoCoordinates', 'latitude' => -25.42951, 'longitude' => -49.27125], $geo(-25.42951, -49.27125));
+        self::assertNull($geo('90.00001', '10.00000'));
+        self::assertNull($geo('10.00000', '180.00001'));
+        self::assertNull($geo('10.00000', null));
+    }
 }

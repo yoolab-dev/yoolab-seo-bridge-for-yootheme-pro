@@ -54,4 +54,29 @@ final class OpeningHoursTest extends TestCase
         self::assertSame([], OpeningHours::parse(null));
         self::assertSame('OpeningHoursSpecification', OpeningHours::parse('Mo 09:00-10:00')[0]['@type']);
     }
+
+    public function testCapitalsAndSpacesInsideALine(): void
+    {
+        $week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+        self::assertSame([[['Sunday'], '00:00', '00:00'], [$week, '00:00', '23:59']], self::flat("  SU CLOSED  \n mo-SU 24H "));
+        self::assertSame([[['Monday', 'Friday'], '09:00', '18:00']], self::flat('MO,fR 09:00 - 18:00'));
+    }
+
+    /** From a day back to itself the long way round: the week has seven days, not eight. */
+    public function testARangeThatWrapsTheWholeWeek(): void
+    {
+        self::assertSame([[['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], '09:00', '10:00']], self::flat('We-Tu 09:00-10:00'));
+        self::assertSame([[['Sunday'], '09:00', '10:00']], self::flat('Su-Su 09:00-10:00'));
+    }
+
+    public function testAnUnknownDayOnEitherSideDropsTheLine(): void
+    {
+        self::assertSame([], self::flat("Mo-Xx 09:00-10:00\nXx-Mo 09:00-10:00\nMo,Xx 09:00-10:00"));
+    }
+
+    public function testANumberIsNoOpeningHours(): void
+    {
+        self::assertSame([], OpeningHours::parse(24));
+    }
 }

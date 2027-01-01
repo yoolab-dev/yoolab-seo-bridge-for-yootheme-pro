@@ -1,7 +1,7 @@
 === Yoolab SEO Bridge for YOOtheme Pro ===
 Contributors: adioskid
 Tags: seo, schema, structured data, yootheme, open graph
-Requires at least: 6.7
+Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
 Stable tag: {{VERSION}}
@@ -73,6 +73,10 @@ Your SEO plugin goes back to its automatic values. The elements stay in your lay
 Versions up to 0.5.0 used the folder `seo-bridge-for-yootheme-pro`, so WordPress lists both copies. Activate the new one, then deactivate and delete the older one. While both are active the new one waits, so no tag is printed twice.
 
 == Changelog ==
+
+= 0.8.1 =
+* This version needs WordPress 7.2 or newer. A site below it keeps the version it has and gets no more updates of this plugin until WordPress is updated.
+* Fixed: the select fields of the Schema element have a name for a screen reader in YOOtheme's editor.
 
 = 0.8.0 =
 * This version needs PHP 8.4 and WordPress 6.7 or newer.

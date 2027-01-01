@@ -95,4 +95,21 @@ final class JoomlaArticleTemplateTest extends TestCase
         self::assertNull(JoomlaArticleTemplate::match(null, 8, [], [], [], 'en-GB'));
         self::assertNull(JoomlaArticleTemplate::match(['x' => 'not a template'], 8, [], [], [], 'en-GB'));
     }
+
+    /** "only" asks for a child: an article that is listed itself stays out even when a parent is listed too. */
+    public function testOnlyChildrenLeavesOutTheListedCategoryItself(): void
+    {
+        self::assertNull(self::matchedName([self::template('Only', ['catid' => [2, 8], 'include_child_categories' => 'only'])]));
+        self::assertNull(self::matchedName([self::template('Only', ['catid' => [9], 'include_child_categories' => 'only'])]));
+        self::assertNull(self::matchedName([self::template('Include', ['catid' => [9], 'include_child_categories' => 'include'])]));
+    }
+
+    /** Older layouts hold one value instead of a list, and may lack a status or a type. */
+    public function testSingleValuesAndMissingKeys(): void
+    {
+        self::assertSame('One', self::matchedName([self::template('One', ['catid' => '8', 'lang' => 'en-GB'])]));
+        self::assertNull(self::matchedName([self::template('Text', ['catid' => ['x'], 'include_child_categories' => ''])], category: 0));
+        self::assertNull(self::matchedName([['name' => 'No type']]));
+        self::assertSame('3', JoomlaArticleTemplate::match([3 => ['type' => JoomlaArticleTemplate::TYPE]], 8, [], [], [], 'en-GB')['id'] ?? null);
+    }
 }

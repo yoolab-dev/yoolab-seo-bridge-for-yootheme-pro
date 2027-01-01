@@ -6,8 +6,8 @@ as title, description and social image. It does **not** replace your SEO plugin.
 
 **Website:** [yoolab.dev/plugins/seo-bridge](https://yoolab.dev/plugins/seo-bridge/) · **Guide:** [yoolab.dev/docs/seo-bridge](https://yoolab.dev/docs/seo-bridge/)
 
-**Status:** 0.8.0. It has been tested on WordPress 6.7 and 7.2
-(Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4 and 6.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
+**Status:** 0.8.1. It has been tested on WordPress 7.2
+(Yoast, Rank Math, All in One SEO, SEOPress, The SEO Framework, no SEO plugin) and Joomla 5.4.12 and 6.2.2 (core schema.org on and off) with YOOtheme Pro 5.0.60.
 The log of every step is in [docs/spike-phase0.md](docs/spike-phase0.md); the changes are in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -29,7 +29,12 @@ version appears as a second plugin: activate it, then deactivate and delete the 
 both are active the new one waits and shows a notice, so no tag is printed twice. Your elements are
 stored in YOOtheme's layouts and stay as they are.
 
-Requirements: PHP 8.4+, YOOtheme Pro 5.0.60 or later, and WordPress 6.7+ or Joomla 5.4 / 6.
+| Needs | At least |
+|---|---|
+| WordPress | 7.2 |
+| Joomla | 5.4.12 on Joomla 5, 6.2.2 on Joomla 6 |
+| PHP | 8.4 |
+| YOOtheme Pro | 5.0.60 |
 
 **Updates.** Coming from 0.7.1 or older on WordPress, upload the new zip over the old one once: from 0.8.0 on, the plugins
 screen shows new versions, with "update now" and automatic updates (off until you turn them on). Joomla offers them in the
@@ -88,23 +93,29 @@ first; the bridge turns itself back on.
 | `wordpress/` | WordPress plugin adapter (Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, standalone) |
 | `joomla/plg_system_seobridge/` | Joomla system plugin adapter (standalone head + core schema.org graph) |
 | `bin/build.sh` | builds the reproducible release zips, their update files and SBOMs, and `SHA256SUMS` into `dist/` |
-| `stubs/` | PHPStan stubs for the YOOtheme, Joomla and SEO plugin symbols the bridge calls |
-| `tests/Core/`, `tests/WordPress/` | PHPUnit tests |
+| `stubs/` | PHPStan stubs, written by hand, for the YOOtheme and SEO plugin symbols the bridge calls. WordPress and Joomla are read from their own code: the stubs generated from WordPress, and both Joomla lines (`bin/joomla-source.sh` fetches them, one run per line) |
+| `tests/Core/`, `tests/Joomla/`, `tests/WordPress/` | unit tests, without a CMS or YOOtheme |
+| `tests/mutation/` | faults put into the code on purpose: do the unit tests notice? ([how it works](tests/mutation/README.md)) |
 | `tests/e2e/` | the plugin on real sites: every SEO plugin, the builder in three browsers, faults, upgrades |
 
 ## Development
 
 ```bash
 composer install
-composer check               # Pint, PHPStan (level max, PHP 8.4 syntax), PHPUnit
-bin/build.sh all 0.8.0       # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
+composer check               # Pint, PHPStan (level max, PHP 8.4 syntax, against both Joomla lines), Pest
+composer mutate              # small faults in the code, one at a time: the unit tests must notice (about 45 seconds)
+bin/build.sh all 0.8.1       # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
                              # release; reproducible: same commit, same bytes
 pre-commit install           # gitleaks before every commit
-tests/e2e/lab/setup.sh       # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
+tests/e2e/lab/setup.sh       # once: WordPress, Joomla 6 and Joomla 5.4 on PHP 8.4, and WordPress and Joomla 6 on the newest
+                             # PHP, with YOOtheme Pro (commercial, so never in CI)
 tests/e2e/run.sh             # over HTTP, with every SEO plugin and in the builder; BROWSER=firefox: another browser
-tests/e2e/faults.py wordpress       # the plugin broken in every way (also joomla, joomla54)
-VERSION=0.8.0 tests/e2e/upgrade.sh  # over the last release, then an update offered and installed by the CMS
+python3 tests/e2e/faults.py all     # the plugin broken in every way (or one site: wordpress, joomla, joomla54…)
+VERSION=0.8.1 tests/e2e/upgrade.sh  # over the last release, then an update offered and installed by the CMS
 ```
+
+A deprecation, a notice or a warning of PHP that names the plugin fails the unit tests and the checks on the sites with the
+newest PHP. The checks also compare the page with and without the plugin: what visitors see stays the same, byte for byte.
 
 ## License
 

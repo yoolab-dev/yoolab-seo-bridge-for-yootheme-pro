@@ -15,9 +15,9 @@ repos:
         types: [php]
         pass_filenames: false
       # Unit tests and static analysis (PHPStan level max) on every PHP change.
-      - id: phpunit
-        name: phpunit
-        entry: vendor/bin/phpunit --no-progress
+      - id: tests
+        name: unit tests
+        entry: vendor/bin/pest --testsuite=Unit --compact
         language: system
         types: [php]
         pass_filenames: false

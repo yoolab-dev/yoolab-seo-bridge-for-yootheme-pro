@@ -1,6 +1,7 @@
 # Static analysis for SEO Bridge. Run: composer analyse
-# WordPress symbols come from php-stubs/wordpress-stubs; YOOtheme and Joomla have no stub
-# packages, so stubs/ declares only what the bridge calls (hand-written declarations).
+includes:
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
 parameters:
     level: max
     phpVersion: 80400 # the oldest PHP the plugins support
@@ -17,9 +18,15 @@ parameters:
         - yootheme/elements/seo_schema/element.php
         - tests/Core
         - tests/WordPress
+    # Written for Pest, whose closures PHPStan cannot follow: the shared test of the update notice, and the one of the minimum.
+    excludePaths:
+        - tests/WordPress/UpdatesTest.php
+        - tests/WordPress/WordpressMinimumTest.php
+    # The CMSs' real code, read and never run. WordPress: stubs generated from its code (Composer). Joomla: the newest line
+    # here, the oldest in phpstan.joomla5.neon; bin/joomla-source.sh fetches both.
+    # Written by hand, in stubs/: YOOtheme Pro and the SEO plugins, which no package has, and constants the CMSs set while they start.
     stubFiles:
         - stubs/yootheme.php
-        - stubs/joomla.php
         - stubs/seo-plugins.php
     scanFiles:
         - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
@@ -27,6 +34,8 @@ parameters:
         - stubs/joomla.php
         - stubs/seo-plugins.php
         - stubs/wordpress.php
+    scanDirectories:
+        - vendor/joomla-cms/6/libraries
     dynamicConstantNames:
         WP_PLUGIN_DIR: string
         JVERSION: string

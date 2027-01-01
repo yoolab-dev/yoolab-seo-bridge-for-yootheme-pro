@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2027-01-01
+
+### Changed
+
+- **WordPress 7.2 or newer is required** (it was 6.7): only the newest WordPress version is supported from now on. A
+  site below it keeps the version it has and gets no more updates of this plugin, security fixes included, until
+  WordPress is updated.
+- **Joomla 5.4.12 or newer on Joomla 5, 6.2.2 or newer on Joomla 6** (it was any 5.4 or 6 version): the latest patch
+  of each line Joomla maintains. The installer refuses an older one and names the version the site needs. The update is
+  no longer offered on Joomla 6.0 and 6.1, lines Joomla no longer maintains.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; for Joomla it was checked against signatures written by hand. The Joomla plugin no longer uses the parts
+  of Joomla's plugin class that go away in Joomla 7. Nothing changes on your site.
+- Development: a deprecation or a notice now fails the unit tests on every PHP, and CI also runs them on the newest one.
+  `composer mutate` puts some 2,100 small faults into the core, the update notice and the WordPress adapter, one at a time,
+  and fails when the tests notice fewer than 77 % of them; new tests ask for the head of a page with a password and of a
+  private, draft, pending or scheduled one. The browser checks run on two more sites on the newest PHP and compare the page
+  with and without the plugin.
+- Development: the browsers and the upgrade test can run at the same time, each on its own copy of the lab (`LANE=<n>`).
+
+### Fixed
+
+- **The select fields of the Schema element have a name for a screen reader** in YOOtheme's editor (*Type*, *Status*,
+  *Attendance*, *Availability* and the others). A screen reader said "combo box" only.
+
 ## [0.8.0] - 2026-12-30
 
 **This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under

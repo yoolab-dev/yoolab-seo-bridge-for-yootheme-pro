@@ -9,6 +9,13 @@ use SeoBridge\Core\JoomlaHead;
 
 final class JoomlaHeadTest extends TestCase
 {
+    public function testAValueJoomlaNeverSetIsAnEmptyText(): void
+    {
+        self::assertSame('Written on the article.', JoomlaHead::text('Written on the article.'));
+        self::assertSame('', JoomlaHead::text(null));
+        self::assertSame('', JoomlaHead::text(false));
+    }
+
     public function testDescriptionTypedForThePageWins(): void
     {
         self::assertTrue(JoomlaHead::ownDescription('Written on the article.', 'Site description.'));
@@ -57,5 +64,19 @@ final class JoomlaHeadTest extends TestCase
         self::assertFalse(JoomlaHead::ownTitle($query, 'Hand title', 'com_content', 'article', null), 'no id');
         self::assertFalse(JoomlaHead::ownTitle(['id' => 0] + $query, 'Hand title', 'com_content', 'article', 0), 'id 0 is no page');
         self::assertTrue(JoomlaHead::ownTitle(['id' => '12:alias'] + $query, 'Hand title', 'com_content', 'article', 12), 'slug');
+    }
+
+    public function testSpacesAroundTheSiteValuesDoNotMatter(): void
+    {
+        self::assertFalse(JoomlaHead::ownDescription('Site description.', " Site description.\n"));
+        self::assertFalse(JoomlaHead::ownTitle(['option' => 'com_content', 'view' => 'article', 'id' => '1'], '  ', 'com_content', 'article', 1));
+        self::assertTrue(JoomlaHead::ownTitle(['option' => 'com_content', 'view' => 'article', 'id' => '1'], 'Typed', 'com_content', 'article', 1), 'the first article of a site has the ID 1');
+    }
+
+    /** A value that is no ID at all is nobody's ID, not the one of the first article. */
+    public function testAValueThatIsNoIdMatchesNothing(): void
+    {
+        self::assertFalse(JoomlaHead::ownTitle(['option' => 'com_content', 'view' => 'article', 'id' => [['1']]], 'Typed', 'com_content', 'article', 1));
+        self::assertFalse(JoomlaHead::ownTitle(['option' => 'com_content', 'view' => 'article', 'id' => [['1']]], 'Typed', 'com_content', 'article', [['1']]));
     }
 }

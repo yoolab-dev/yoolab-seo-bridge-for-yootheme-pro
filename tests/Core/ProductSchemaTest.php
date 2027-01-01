@@ -115,4 +115,26 @@ final class ProductSchemaTest extends TestCase
 
         self::assertSame(self::PAGE . '#product-2', $node['@id'] ?? null);
     }
+
+    public function testTheFirstProductHasNoNumberAndANameIsNeeded(): void
+    {
+        self::assertSame(self::PAGE . '#product', ProductSchema::fromProps(self::minimal(), self::PAGE, new DateTimeZone('UTC'))['@id'] ?? null);
+        self::assertNull(self::node(array_diff_key(self::minimal(), ['product_name' => 1])));
+        self::assertArrayNotHasKey('sku', self::node(self::minimal()) ?? []);
+        self::assertArrayNotHasKey('gtin', self::node(self::minimal()) ?? []);
+    }
+
+    public function testAGtinHeldAsANumber(): void
+    {
+        self::assertSame('4006381333931', self::node(['product_gtin' => 4006381333931] + self::minimal())['gtin'] ?? null);
+    }
+
+    public function testADescriptionIsCutAt5000Characters(): void
+    {
+        foreach ([5000, 5001] as $typed) {
+            $description = self::node(['product_description' => str_repeat('a', $typed)] + self::minimal())['description'] ?? null;
+            self::assertIsString($description);
+            self::assertSame(5000, mb_strlen($description));
+        }
+    }
 }
