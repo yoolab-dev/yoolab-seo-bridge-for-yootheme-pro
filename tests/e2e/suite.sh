@@ -47,7 +47,7 @@ code() { # <session> <body of an async function with page>: prints the result as
 browser_open() {
   (cd "$root" && "$CLI" -s="$1" open about:blank >/dev/null 2>&1) || true
   code "$1" 'const context = page.context(); context.lost = [];
-    context.on("requestfailed", (request) => { if (request.failure()?.errorText === "net::ERR_NETWORK_CHANGED" && request.url().startsWith("http://localhost:")) context.lost.push(request.url()); });' >/dev/null ||
+    context.on("requestfailed", (request) => { if (request.failure()?.errorText === "net::ERR_NETWORK_CHANGED" && /^http:\/\/(localhost|127\.0\.0\.\d+):/.test(request.url())) context.lost.push(request.url()); });' >/dev/null ||
     { echo "FAIL $1: the browser does not start"; exit 1; }
 }
 end() { # <session>: ends the suite: 0 passed, 1 failed, 75 void

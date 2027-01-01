@@ -24,6 +24,7 @@ PLUGIN = "plugins/system/seobridge" if JOOMLA else f"wp-content/plugins/{SLUG}"
 ENTRY = "src/Extension/SeoBridge.php"
 PORT, DATABASE = {"wordpress": (8950, "wordpress"), "joomla": (8951, "joomla6"), "joomla54": (8952, "joomla54"),
                   "wordpress-php86": (8953, "wordpress86"), "joomla-php85": (8954, "joomla85")}[TARGET]
+HOST = f"http://127.0.0.{int(os.environ['LANE']) + 1}" if os.environ.get("LANE") else "http://localhost"  # a copy of the lab, see lab/compose.sh
 passed = failed = 0
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so that a stopped run cleans up and repairs the site too
 
@@ -224,7 +225,7 @@ def visitor():
 
 
 Session = yt.JoomlaSession if JOOMLA else yt.Session
-yt.Session.BASE = f"http://localhost:{PORT}"
+yt.Session.BASE = f"{HOST}:{PORT}"
 PREFIX = shell("php -r 'include \"configuration.php\"; echo (new JConfig)->dbprefix;'").strip() if JOOMLA else "wp_"
 if JOOMLA:
     yt.STYLE = int(database("SELECT id FROM #__template_styles WHERE template = 'yootheme' AND client_id = 0 ORDER BY home DESC, id LIMIT 1")[0][0])

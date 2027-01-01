@@ -21,7 +21,7 @@ try:
     tags = head(html)
     check("the page has the values", status == 200 and "Bridge title" in tags["title"] and tags.get("description") == "Bridge description" and "Bridge product" in tags["schema"], tags)
     image = tags.get("og:image", "")
-    check("the social image is the file's address", re.fullmatch(r"http://localhost:\d+/images/joomla_black\.png(\?\w+)?", image), image)
+    check("the social image is the file's address", re.fullmatch(rf"{re.escape(Session.BASE)}/images/joomla_black\.png(\?\w+)?", image), image)
     check("and it is there", image and yt.urllib.request.urlopen(image, timeout=30).status == 200, image)
 
     same_page(guest, address(PAGE))

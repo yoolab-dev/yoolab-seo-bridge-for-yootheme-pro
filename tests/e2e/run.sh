@@ -3,6 +3,8 @@
 # Start it once with tests/e2e/lab/setup.sh. Builds the plugin and installs it first.
 #
 # Usage: tests/e2e/run.sh [wordpress|joomla|joomla54|wordpress-php86|joomla-php85|all]   (default: all, at the same time; the output comes site by site)
+#   LANE=<n>: on a copy of the lab (lab/compose.sh), so that several browsers can run at the same time.
+#   BUILT=1: dist/ holds the build already; needed then, because they share it.
 #   BROWSER, PLAYWRIGHT_CLI: another browser, see suite.sh. What runs over HTTP, every SEO plugin included, needs no browser:
 #   it runs with Chrome only. PHP must report nothing about the plugin meanwhile; on the two sites with the newest PHP that
 #   includes deprecations and notices. faults.py and upgrade.sh run on their own.

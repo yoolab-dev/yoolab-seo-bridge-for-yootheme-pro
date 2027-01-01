@@ -29,7 +29,8 @@ e2e="$root/tests/e2e"
 hosts=("$@")
 ((${#hosts[@]})) || hosts=(rankmath yoast aioseo seopress tsf standalone)
 target="${TARGET:-wordpress}"
-site="http://localhost:$([[ "$target" == wordpress ]] && echo 8950 || echo 8953)"
+# shellcheck source=tests/e2e/lib.sh
+site="$(source "$e2e/lib.sh" && echo "${base[$target]}")"
 url="$site/static-test-post-14/"
 page_url="$site/seo-bridge-page/"
 plain_url="$site/sample-page/" # no builder layout: theme templates and breadcrumbs

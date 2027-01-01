@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.8.1] - 2026-12-31
+## [0.8.1] - 2027-01-01
 
 ### Changed
 
@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format follows
   and fails when the tests notice fewer than 77 % of them; new tests ask for the head of a page with a password and of a
   private, draft, pending or scheduled one. The browser checks run on two more sites on the newest PHP and compare the page
   with and without the plugin.
+- Development: the browsers and the upgrade test can run at the same time, each on its own copy of the lab (`LANE=<n>`).
 
 ### Fixed
 

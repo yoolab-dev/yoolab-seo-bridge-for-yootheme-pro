@@ -22,7 +22,7 @@ old = wp("post", "list", "--post_type=page,post", "--post_status=any", "--title=
     wp("post", "list", "--post_type=page,post", "--post_status=any", "--title=Members post", "--format=ids").split()
 if old:
     wp("post", "delete", *old, "--force")
-addresses = dict(re.findall(r"^(\w+)=http://localhost:\d+(\S+)$", wp("eval-file", "/e2e/fixtures/setup-protected.php"), re.M))
+addresses = dict(re.findall(rf"^(\w+)={re.escape(Session.BASE)}(\S+)$", wp("eval-file", "/e2e/fixtures/setup-protected.php"), re.M))
 guest, admin = visitor(), Session("admin")
 
 for kind in ("page", "post"):

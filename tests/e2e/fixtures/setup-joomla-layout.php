@@ -44,4 +44,4 @@ if ($exists) {
 $stmt->execute();
 
 $id = $db->query("SELECT id FROM {$p}content WHERE alias = 'seo-bridge-layout'")->fetch_row()[0];
-echo "article={$id} url=http://127.0.0.1:8090/index.php?option=com_content&view=article&id={$id}&catid=2\n";
+echo "article={$id}\n";

@@ -3,11 +3,12 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 slug=yoolab-seo-bridge-for-yootheme-pro
-lab=seobridge-hardening-lab # the containers are named after it
+lab="seobridge-hardening-lab${LANE:+-$LANE}" # the containers are named after it; LANE: a copy, see lab/compose.sh
+host="$([[ -n "${LANE:-}" ]] && echo "127.0.0.$((LANE + 1))" || echo localhost)"
 # A name that starts with "wordpress" is a WordPress site, any other a Joomla site. The last two run the newest PHP.
 all_sites="wordpress joomla joomla54 wordpress-php86 joomla-php85"
-declare -A base=([wordpress]=http://localhost:8950 [joomla]=http://localhost:8951 [joomla54]=http://localhost:8952
-    [wordpress-php86]=http://localhost:8953 [joomla-php85]=http://localhost:8954)
+declare -A base=([wordpress]="http://$host:8950" [joomla]="http://$host:8951" [joomla54]="http://$host:8952"
+    [wordpress-php86]="http://$host:8953" [joomla-php85]="http://$host:8954")
 declare -A database=([wordpress]=wordpress [joomla]=joomla6 [joomla54]=joomla54 [wordpress-php86]=wordpress86 [joomla-php85]=joomla85)
 failed=0
 passed=0

@@ -6,7 +6,7 @@
 set -euo pipefail
 # shellcheck source=tests/e2e/suite.sh
 source "$(dirname "${BASH_SOURCE[0]}")/suite.sh"
-S="seobridge-$TARGET-$BROWSER"
+S="seobridge-$TARGET-$BROWSER${LANE:+-$LANE}"
 RUN="$(date +%s)"
 
 py() { # <code>, with the site's helpers
