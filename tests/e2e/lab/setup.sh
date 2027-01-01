@@ -41,7 +41,7 @@ wordpress() { # <service> <port> <its wp-cli>
     open_once "$1"
     wp rewrite structure '/%postname%/' --hard >/dev/null
     wp plugin install wordpress-seo seo-by-rank-math all-in-one-seo-pack wp-seopress autodescription >/dev/null
-    wp plugin update --all >/dev/null
+    wp plugin update --all --exclude=yoolab-seo-bridge-for-yootheme-pro >/dev/null # its own update would put the published release over the build under test
     wp option get seopress_activated >/dev/null || wp option delete seopress_titles_option_name >/dev/null || true # its first activation writes its defaults only where there are none
     wp plugin activate wp-seopress >/dev/null
     wp plugin deactivate wp-seopress --skip-plugins >/dev/null
