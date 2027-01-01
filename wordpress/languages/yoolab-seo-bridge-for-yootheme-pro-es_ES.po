@@ -1,0 +1,230 @@
+# Yoolab SEO Bridge for YOOtheme Pro: the texts WordPress shows.
+# This file is distributed under the MIT License.
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab SEO Bridge for YOOtheme Pro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"Language: es_ES\n"
+
+#. Description of the plugin
+#: yoolab-seo-bridge-for-yootheme-pro.php
+msgid "Feeds your SEO plugin with values from YOOtheme Pro layouts and dynamic templates, and adds typed structured data (Event, Product, Local business, Video)."
+msgstr "Aporta a su plugin de SEO los valores de los diseños y las plantillas dinámicas de YOOtheme Pro, y añade datos estructurados por tipo (Evento, Producto, Negocio local, Vídeo)."
+
+#: src/Admin.php:44
+#: src/Admin.php:45
+#: src/Admin.php:68
+msgid "SEO Bridge"
+msgstr "SEO Bridge"
+
+#: src/Admin.php:56
+#: src/Admin.php:152
+msgid "How it works"
+msgstr "Cómo funciona"
+
+#: src/Admin.php:95
+msgid "SEO Bridge could not show its information here. The PHP error log has the reason. Your pages are not affected."
+msgstr "SEO Bridge no ha podido mostrar su información aquí. El motivo está en el registro de errores de PHP. Sus páginas no se ven afectadas."
+
+#. translators: %s: YOOtheme template name
+#: src/Admin.php:111
+#, php-format
+msgid "This post uses the YOOtheme template “%s”, which has no SEO element."
+msgstr "Esta entrada usa la plantilla de YOOtheme «%s», que no tiene ningún elemento SEO."
+
+#. translators: %s: YOOtheme template name
+#: src/Admin.php:111
+#, php-format
+msgid "Search and social values for this post come from the YOOtheme template “%s”."
+msgstr "Los valores de búsqueda y redes sociales de esta entrada proceden de la plantilla de YOOtheme «%s»."
+
+#: src/Admin.php:115
+msgid "Search and social values for this page come from the SEO element in its builder layout."
+msgstr "Los valores de búsqueda y redes sociales de esta página proceden del elemento SEO de su diseño del constructor."
+
+#: src/Admin.php:118
+msgid "No SEO element applies to this post."
+msgstr "Ningún elemento SEO se aplica a esta entrada."
+
+#. translators: %s: SEO plugin name
+#: src/Admin.php:131
+#, php-format
+msgid "%s uses its own values."
+msgstr "%s usa sus propios valores."
+
+#: src/Admin.php:135
+msgid "How SEO Bridge works"
+msgstr "Cómo funciona SEO Bridge"
+
+#: src/Admin.php:150
+msgid "Yoolab SEO Bridge for YOOtheme Pro"
+msgstr "Yoolab SEO Bridge for YOOtheme Pro"
+
+#: src/Admin.php:154
+msgid "Open YOOtheme Pro, go to Templates (or a page built with the builder) and add the SEO element from the Yoolab group."
+msgstr "Abra YOOtheme Pro, vaya a Plantillas (o a una página creada con el constructor) y añada el elemento SEO del grupo Yoolab."
+
+#: src/Admin.php:155
+msgid "Bind its fields to dynamic content: the post title, the excerpt, the featured image, a custom field."
+msgstr "Vincule sus campos a contenido dinámico: el título de la entrada, el extracto, la imagen destacada, un campo personalizado."
+
+#: src/Admin.php:156
+msgid "Every page that template renders gets those values in its head and social previews."
+msgstr "Todas las páginas que genera esa plantilla reciben esos valores en su cabecera HTML y en las vistas previas de redes sociales."
+
+#: src/Admin.php:160
+msgid "There is nothing to set on this page: dynamic content can only be bound in the builder, and one template covers every post it renders. The Schema element (also in Yoolab) adds structured data: events, products, local businesses, videos."
+msgstr "En esta página no hay nada que configurar: el contenido dinámico solo se puede vincular en el constructor, y una sola plantilla sirve para todas las entradas que genera. El elemento Schema (también en Yoolab) añade datos estructurados: eventos, productos, negocios locales, vídeos."
+
+#: src/Admin.php:162
+msgid "Your SEO plugin"
+msgstr "Su plugin de SEO"
+
+#: src/Admin.php:165
+msgid "Templates with SEO elements"
+msgstr "Plantillas con elementos SEO"
+
+#: src/Admin.php:168
+msgid "No template has an SEO or Schema element yet."
+msgstr "Ninguna plantilla tiene todavía un elemento SEO o Schema."
+
+#: src/Admin.php:171
+msgid "Template"
+msgstr "Plantilla"
+
+#: src/Admin.php:171
+msgid "Applies to"
+msgstr "Se aplica a"
+
+#: src/Admin.php:171
+#: src/Admin.php:187
+msgid "Sets"
+msgstr "Define"
+
+#: src/Admin.php:173
+msgid "disabled"
+msgstr "desactivada"
+
+#: src/Admin.php:174
+msgid "Only content matching its conditions"
+msgstr "Solo el contenido que cumple sus condiciones"
+
+#: src/Admin.php:176
+#: src/Admin.php:191
+msgid "Open in YOOtheme"
+msgstr "Abrir en YOOtheme"
+
+#: src/Admin.php:181
+msgid "Pages built with the builder"
+msgstr "Páginas creadas con el constructor"
+
+#: src/Admin.php:184
+msgid "No builder page has an SEO or Schema element. A page shown through a template uses the template’s element."
+msgstr "Ninguna página creada con el constructor tiene un elemento SEO o Schema. Una página mostrada mediante una plantilla usa el elemento de la plantilla."
+
+#: src/Admin.php:187
+msgid "Page"
+msgstr "Página"
+
+#: src/Admin.php:196
+msgid "Open YOOtheme Pro"
+msgstr "Abrir YOOtheme Pro"
+
+#: src/Admin.php:277
+msgid "title"
+msgstr "título"
+
+#: src/Admin.php:278
+msgid "description"
+msgstr "descripción"
+
+#: src/Admin.php:279
+msgid "social image"
+msgstr "imagen para redes sociales"
+
+#: src/Admin.php:284
+msgid "dynamic"
+msgstr "contenido dinámico"
+
+#: src/Admin.php:284
+msgid "fixed text"
+msgstr "texto fijo"
+
+#. translators: %s: comma-separated schema.org types, e.g. "Event, Product"
+#: src/Admin.php:289
+#, php-format
+msgid "structured data: %s"
+msgstr "datos estructurados: %s"
+
+#: src/Admin.php:292
+msgid "Nothing yet: its fields are empty."
+msgstr "Nada todavía: sus campos están vacíos."
+
+#. translators: %1$s: SEO plugin name, used twice
+#: src/Admin.php:300
+#, php-format
+msgid "%1$s renders the head. A value you set for a single post in %1$s (SEO title, meta description, social image) takes priority; the SEO element fills in everything left empty."
+msgstr "%1$s genera la cabecera HTML. Un valor definido para una entrada concreta en %1$s (título SEO, metadescripción, imagen para redes sociales) tiene prioridad; el elemento SEO completa todo lo que quede vacío."
+
+#: src/Admin.php:301
+msgid "The active SEO plugin is not supported yet: it keeps its own values. Schema elements still add their structured data."
+msgstr "El plugin de SEO activo todavía no es compatible: conserva sus propios valores. Aun así, los elementos Schema añaden sus datos estructurados."
+
+#: src/Admin.php:302
+msgid "No SEO plugin is active: SEO Bridge prints the description and social tags itself and replaces the post title in the page title."
+msgstr "No hay ningún plugin de SEO activo: el propio SEO Bridge genera la descripción y las etiquetas para redes sociales y sustituye el título de la entrada en el título de la página."
+
+#. translators: %s: post type name, e.g. "Post"
+#: src/Admin.php:324
+#, php-format
+msgid "Single %s"
+msgstr "%s individual"
+
+#. translators: %s: post type name, e.g. "Event"
+#. translators: %s: taxonomy name, e.g. "Category"
+#: src/Admin.php:326
+#: src/Admin.php:328
+#, php-format
+msgid "%s archive"
+msgstr "Archivo: %s"
+
+#: src/Admin.php:329
+msgid "Author archive"
+msgstr "Archivo del autor"
+
+#: src/Admin.php:330
+msgid "Date archive"
+msgstr "Archivo por fecha"
+
+#: src/Admin.php:331
+msgid "Search results"
+msgstr "Resultados de búsqueda"
+
+#: src/Admin.php:332
+msgid "404 page"
+msgstr "Página 404"
+
+#: src/MissingTheme.php:27
+msgid "Yoolab SEO Bridge for YOOtheme Pro needs the YOOtheme Pro theme (5.0.60 or newer, sold separately by YOOtheme GmbH). It is not the active theme, so the plugin does nothing for now."
+msgstr "Yoolab SEO Bridge for YOOtheme Pro necesita el tema YOOtheme Pro (5.0.60 o posterior, vendido por separado por YOOtheme GmbH). No es el tema activo, por lo que el plugin no hace nada por ahora."
+
+#: src/OlderCopy.php:41
+msgid "Yoolab SEO Bridge for YOOtheme Pro is waiting: the older copy, “SEO Bridge for YOOtheme Pro”, is still active. Deactivate and delete the older copy. Your SEO and Schema elements are kept."
+msgstr "Yoolab SEO Bridge for YOOtheme Pro está en espera: la copia anterior, «SEO Bridge for YOOtheme Pro», sigue activa. Desactive y borre la copia anterior. Sus elementos SEO y Schema se conservan."
+
+#. translators: 1: installed YOOtheme Pro version, 2: minimum version
+#: src/Plugin.php:253
+#, php-format
+msgid "Yoolab SEO Bridge for YOOtheme Pro is inactive: YOOtheme Pro %1$s has a critical security vulnerability (CVE-2026-102785). Update YOOtheme Pro to %2$s or later."
+msgstr "Yoolab SEO Bridge for YOOtheme Pro está inactivo: YOOtheme Pro %1$s tiene una vulnerabilidad de seguridad crítica (CVE-2026-102785). Actualice YOOtheme Pro a la versión %2$s o posterior."
+
+#: src/Plugin.php:254
+msgid "(unknown version)"
+msgstr "(versión desconocida)"
+
+#: yoolab-seo-bridge-for-yootheme-pro.php:62
+msgid "Yoolab SEO Bridge could not start. Pages keep the title, description and image of your SEO plugin or of WordPress until it works again; the SEO and Schema elements are kept. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Yoolab SEO Bridge no ha podido iniciarse. Las páginas conservan el título, la descripción y la imagen de su plugin de SEO o de WordPress hasta que vuelva a funcionar; los elementos SEO y Schema se conservan. El motivo está en el registro de errores de PHP; volver a instalar el plugin suele solucionarlo."

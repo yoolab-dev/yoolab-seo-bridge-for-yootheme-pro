@@ -153,8 +153,8 @@ final class HelpScreens
 
             $html = match (true) {
                 $usage === null => '<p>' . self::text('PLG_SYSTEM_SEOBRIDGE_ARTICLE_NONE') . '</p>',
-                LayoutUsage::isEmpty($usage) => '<p>' . Text::sprintf('PLG_SYSTEM_SEOBRIDGE_ARTICLE_TEMPLATE_EMPTY', self::escape($name)) . '</p>',
-                default => '<p>' . Text::sprintf('PLG_SYSTEM_SEOBRIDGE_ARTICLE_TEMPLATE', self::escape($name)) . '</p>',
+                LayoutUsage::isEmpty($usage) => '<p>' . self::escape(Text::sprintf('PLG_SYSTEM_SEOBRIDGE_ARTICLE_TEMPLATE_EMPTY', $name)) . '</p>',
+                default => '<p>' . self::escape(Text::sprintf('PLG_SYSTEM_SEOBRIDGE_ARTICLE_TEMPLATE', $name)) . '</p>',
             };
 
             if ($article['language'] === '*') {
@@ -358,7 +358,7 @@ final class HelpScreens
         }
 
         if ($usage['schema_types'] !== []) {
-            $parts[] = Text::sprintf('PLG_SYSTEM_SEOBRIDGE_HELP_STRUCTURED', self::escape(implode(', ', $usage['schema_types'])));
+            $parts[] = self::escape(Text::sprintf('PLG_SYSTEM_SEOBRIDGE_HELP_STRUCTURED', implode(', ', $usage['schema_types'])));
         }
 
         return $parts === [] ? self::text('PLG_SYSTEM_SEOBRIDGE_HELP_EMPTY_FIELDS') : ucfirst(implode('; ', $parts)) . '.';

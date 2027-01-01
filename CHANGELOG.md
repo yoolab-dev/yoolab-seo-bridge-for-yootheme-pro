@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Brazilian Portuguese, Spanish and German.** The fields of the SEO and Schema elements in YOOtheme's editor, *Tools →
+  SEO Bridge* and the box in the post editor (WordPress), the **How it works** and **SEO Bridge** tabs (Joomla), the
+  notices and Joomla's installer messages follow the administrator's language. In YOOtheme's editor and on WordPress,
+  other regions of these languages, such as Portugal, Mexico or Austria, use the same texts. Other languages and the log
+  stay in English, and so do the words YOOtheme Pro itself does not translate. Nothing changes in the title,
+  description, social tags or structured data of your pages. On WordPress, a language pack from WordPress.org comes
+  first.
+
+### Changed
+
+- **Schema element:** the field *Price* of an event is now called *Ticket price*, and *Condition* of a product *Item
+  condition*. YOOtheme's own translation of the short words was missing or meant something else. Your values stay.
+
 ## [0.8.1] - 2027-01-01
 
 ### Changed

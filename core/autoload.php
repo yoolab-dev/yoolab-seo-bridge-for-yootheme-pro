@@ -24,7 +24,7 @@ spl_autoload_register(static function (string $class): void {
 // found out while a page is built. The entry files catch this and leave the site to YOOtheme and the SEO plugin.
 (static function (): void {
     $classes = [
-        'SeoBridge\\Core\\' => ['Collector', 'Guard', 'HeadLayout', 'JoomlaArticleTemplate', 'JoomlaHead', 'LayoutUsage', 'PageSeoData', 'SelectNames', 'Text', 'ThemeVersion',
+        'SeoBridge\\Core\\' => ['Collector', 'Guard', 'HeadLayout', 'JoomlaArticleTemplate', 'JoomlaHead', 'LayoutUsage', 'PageSeoData', 'SelectNames', 'Text', 'ThemeVersion', 'Translations',
             'Schema\\EventSchema', 'Schema\\Fields', 'Schema\\GraphEnricher', 'Schema\\HostSchema', 'Schema\\LocalBusinessSchema', 'Schema\\OpeningHours',
             'Schema\\PrimaryImage', 'Schema\\ProductSchema', 'Schema\\ThemeSchema', 'Schema\\TypedNodes', 'Schema\\VideoSchema'],
         ...(defined('_JEXEC')

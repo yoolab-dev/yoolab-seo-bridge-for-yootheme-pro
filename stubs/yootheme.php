@@ -65,6 +65,10 @@ namespace YOOtheme {
 
     interface Translator
     {
+        public function getLocale(): string;
+
+        public function addResource(mixed $resource, ?string $locale = null): self;
+
         /** @param array<string, string> $parameters */
         public function trans(string $id, array $parameters = [], ?string $locale = null): string;
     }

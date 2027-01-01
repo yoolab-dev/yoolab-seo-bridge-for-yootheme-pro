@@ -31,7 +31,7 @@ final class SelectNamesTest extends TestCase
             'event_attendance' => '<Attendance>',
             'event_offer_availability' => '<Availability>',
             'product_offer_availability' => '<Availability>',
-            'product_offer_condition' => '<Condition>',
+            'product_offer_condition' => '<Item condition>',
             'business_type' => '<Business type>',
         ], $names);
     }
