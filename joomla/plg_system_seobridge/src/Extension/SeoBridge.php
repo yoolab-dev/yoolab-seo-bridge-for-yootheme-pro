@@ -160,11 +160,11 @@ final class SeoBridge extends CMSPlugin implements SubscriberInterface, Database
         $version = $this->refused !== '' ? $this->refused : Text::_('PLG_SYSTEM_SEOBRIDGE_UNKNOWN_VERSION');
 
         // Messages are printed as HTML: the version comes from a file on disk, escape it anyway.
-        $app->enqueueMessage(Text::sprintf(
+        $app->enqueueMessage(htmlspecialchars(Text::sprintf(
             'PLG_SYSTEM_SEOBRIDGE_UNSUPPORTED_YOOTHEME',
-            htmlspecialchars($version, ENT_QUOTES, 'UTF-8'),
+            $version,
             ThemeVersion::MINIMUM,
-        ), 'warning');
+        ), ENT_QUOTES, 'UTF-8'), 'warning');
     }
 
     /** Read-only help tabs on the plugin's and the article's edit screens (administrator only). */

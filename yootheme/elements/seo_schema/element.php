@@ -59,7 +59,7 @@ return (static function (): array {
         'event_country' => $text('Country', 'Two-letter code, e.g. BR.'),
         'event_online_url' => $text('Online URL'),
         'event_offer_url' => $text('Tickets URL', 'Without it, no ticket offer is output.'),
-        'event_offer_price' => $text('Price'),
+        'event_offer_price' => $text('Ticket price'),
         'event_offer_currency' => $text('Currency', 'Three-letter code, e.g. BRL.'),
         'event_offer_availability' => ['label' => 'Availability', 'type' => 'select', 'options' => $availability],
         'event_offer_valid_from' => $date('On sale from', 'When tickets go on sale.'),
@@ -82,7 +82,7 @@ return (static function (): array {
             'options' => $availability + ['Out of stock' => 'out_of_stock', 'Back order' => 'back_order', 'Discontinued' => 'discontinued'],
         ],
         'product_offer_condition' => [
-            'label' => 'Condition',
+            'label' => 'Item condition',
             'type' => 'select',
             'options' => ['Not specified' => '', 'New' => 'new', 'Used' => 'used', 'Refurbished' => 'refurbished'],
         ],

@@ -251,7 +251,7 @@ final class Plugin
                 esc_html(sprintf(
                     /* translators: 1: installed YOOtheme Pro version, 2: minimum version */
                     __('Yoolab SEO Bridge for YOOtheme Pro is inactive: YOOtheme Pro %1$s has a critical security vulnerability (CVE-2026-102785). Update YOOtheme Pro to %2$s or later.', 'yoolab-seo-bridge-for-yootheme-pro'),
-                    is_string($version) && $version !== '' ? $version : '(unknown version)',
+                    is_string($version) && $version !== '' ? $version : __('(unknown version)', 'yoolab-seo-bridge-for-yootheme-pro'),
                     ThemeVersion::MINIMUM,
                 )),
             );

@@ -14,6 +14,7 @@ defined('_JEXEC') || defined('ABSPATH') || exit;
 use SeoBridge\Core\Guard;
 use SeoBridge\Core\Schema\ThemeSchema;
 use SeoBridge\Core\SelectNames;
+use SeoBridge\Core\Translations;
 use YOOtheme\Builder;
 use YOOtheme\Event;
 use YOOtheme\Metadata;
@@ -23,6 +24,11 @@ use YOOtheme\View;
 use function YOOtheme\app;
 
 return [
+    'events' => [
+        // After YOOtheme loaded its own language file (0), before it sends the elements (-10) and its texts (-20) to the editor.
+        'customizer.init' => [Translations::class => ['@handle', -5]],
+    ],
+
     'extend' => [
         Builder::class => function (Builder $builder): void {
             $builder->addType('seo_bridge', __DIR__ . '/elements/seo_bridge/element.php');
